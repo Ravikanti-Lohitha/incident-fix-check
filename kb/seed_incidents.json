@@ -1,0 +1,102 @@
+[
+  {
+    "incident_id": "INC-001",
+    "app_version": "v1.0",
+    "symptom": "ERROR [app=v1.0] Payment failed user_id=<*>: Database connection timed out after <*>s (in_use=5 of pool_size=5)",
+    "root_cause": "Connection pool exhausted by a traffic spike",
+    "fix_text": "Increase DB_TIMEOUT to 5.0 in demo_app/app/config.py",
+    "fix_script": "demo_app/fixes/fix_raise_db_timeout.py",
+    "fix_dependencies": [
+      "config_key:DB_TIMEOUT@demo_app/app/config.py"
+    ],
+    "recovered_on_origin": true
+  },
+  {
+    "incident_id": "INC-002",
+    "app_version": "v1.0",
+    "symptom": "ERROR [app=v1.0] Payment failed user_id=<*>: Database connection timed out after <*>s (in_use=5 of pool_size=5)",
+    "root_cause": "Connection pool size too small for concurrent payment load",
+    "fix_text": "Increase POOL_SIZE to 15 in demo_app/app/config.py",
+    "fix_script": "demo_app/fixes/fix_raise_pool_size.py",
+    "fix_dependencies": [
+      "config_key:POOL_SIZE@demo_app/app/config.py",
+      "function:record_payment@demo_app/app/db.py"
+    ],
+    "recovered_on_origin": true
+  },
+  {
+    "incident_id": "INC-003",
+    "app_version": "v1.0",
+    "symptom": "ERROR [app=v1.0] Payment failed user_id=<*>: Database connection timed out after <*>s (in_use=5 of pool_size=5)",
+    "root_cause": "Slow database queries holding pool connections too long",
+    "fix_text": "Reduce QUERY_DELAY_SEC to 0.02 in demo_app/app/config.py",
+    "fix_script": "demo_app/fixes/fix_reduce_query_delay.py",
+    "fix_dependencies": [
+      "config_key:QUERY_DELAY_SEC@demo_app/app/config.py"
+    ],
+    "recovered_on_origin": true
+  },
+  {
+    "incident_id": "INC-004",
+    "app_version": "v1.0",
+    "symptom": "WARNING [app=v1.0] Rejected invalid payment amount=<*> user_id=<*>",
+    "root_cause": "Client sent negative or zero payment amount",
+    "fix_text": "Add client-side validation to reject non-positive amounts before calling /pay",
+    "fix_script": "",
+    "fix_dependencies": [
+      "route:/pay@demo_app/app/main.py"
+    ],
+    "recovered_on_origin": true
+  },
+  {
+    "incident_id": "INC-005",
+    "app_version": "v1.0",
+    "symptom": "422 Unprocessable Entity on POST /pay missing required field amount",
+    "root_cause": "Request payload missing required field 'amount' in PaymentRequest",
+    "fix_text": "Ensure client payload includes both user_id and amount matching PaymentRequest schema",
+    "fix_script": "",
+    "fix_dependencies": [
+      "class:PaymentRequest@demo_app/app/main.py"
+    ],
+    "recovered_on_origin": true
+  },
+  {
+    "incident_id": "INC-006",
+    "app_version": "v1.0",
+    "symptom": "sqlite3.OperationalError: database is locked during concurrent /pay requests",
+    "root_cause": "SQLite write contention under high concurrency",
+    "fix_text": "Increase DB_TIMEOUT in demo_app/app/config.py and reduce concurrent writers",
+    "fix_script": "demo_app/fixes/fix_raise_db_timeout.py",
+    "fix_dependencies": [
+      "config_key:DB_TIMEOUT@demo_app/app/config.py",
+      "function:record_payment@demo_app/app/db.py"
+    ],
+    "recovered_on_origin": true
+  },
+  {
+    "incident_id": "INC-007",
+    "app_version": "v1.0",
+    "symptom": "FileNotFoundError: No such file or directory: data/payments.db on startup",
+    "root_cause": "Database directory missing before SQLite initialization",
+    "fix_text": "Verify DB_PATH in demo_app/app/config.py and run init_db() on startup",
+    "fix_script": "",
+    "fix_dependencies": [
+      "config_key:DB_PATH@demo_app/app/config.py",
+      "function:init_db@demo_app/app/db.py"
+    ],
+    "recovered_on_origin": true
+  },
+  {
+    "incident_id": "INC-008",
+    "app_version": "v1.0",
+    "symptom": "FileNotFoundError: No such file or directory: data/demo_app.log during logger setup",
+    "root_cause": "Log directory missing when FileHandler initializes",
+    "fix_text": "Verify LOG_FILE in demo_app/app/config.py and ensure parent directory exists",
+    "fix_script": "",
+    "fix_dependencies": [
+      "config_key:LOG_FILE@demo_app/app/config.py",
+      "function:setup_logger@demo_app/app/main.py"
+    ],
+    "recovered_on_origin": true
+  }
+]

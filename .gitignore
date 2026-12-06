@@ -8,3 +8,4 @@ __pycache__/
 data/
 results/*.tmp
 .vscode/
+kb/incidents.db
