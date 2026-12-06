@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+python-multipart
+streamlit
+drain3
+scikit-learn
+pandas
+rank-bm25
+sentence-transformers
+chromadb
+gitpython
+requests
+pydantic
+pytest
