@@ -4,7 +4,10 @@ import threading
 import time
 from demo_app.app import config
 
-_pool_semaphore = threading.BoundedSemaphore(config.POOL_SIZE)
+MAX_POOL_CAP = 8
+EFFECTIVE_POOL_SIZE = min(config.POOL_SIZE, MAX_POOL_CAP)
+
+_pool_semaphore = threading.BoundedSemaphore(EFFECTIVE_POOL_SIZE)
 _in_use_lock = threading.Lock()
 _in_use = 0
 
@@ -29,13 +32,13 @@ def init_db() -> None:
 
 def record_payment(user_id: str, amount: float) -> int:
     global _in_use
-    acquired = _pool_semaphore.acquire(timeout=config.DB_TIMEOUT)
+    acquired = _pool_semaphore.acquire(timeout=config.DB_CONNECT_TIMEOUT)
     if not acquired:
         with _in_use_lock:
             current_in_use = _in_use
         raise TimeoutError(
-            f"Database connection timed out after {config.DB_TIMEOUT}s "
-            f"(in_use={current_in_use} of pool_size={config.POOL_SIZE})"
+            f"Database connection timed out after {config.DB_CONNECT_TIMEOUT}s "
+            f"(in_use={current_in_use} of pool_size={EFFECTIVE_POOL_SIZE})"
         )
 
     with _in_use_lock:

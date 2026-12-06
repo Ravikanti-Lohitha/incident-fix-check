@@ -28,7 +28,7 @@ async def lifespan(app: FastAPI):
     db.init_db()
     logger.info(
         f"Starting payment service version={config.APP_VERSION} "
-        f"pool_size={config.POOL_SIZE} db_timeout={config.DB_TIMEOUT}"
+        f"pool_size={db.EFFECTIVE_POOL_SIZE} db_connect_timeout={config.DB_CONNECT_TIMEOUT}"
     )
     yield
     logger.info(f"Shutting down payment service version={config.APP_VERSION}")
@@ -60,7 +60,12 @@ def pay(req: PaymentRequest):
     try:
         payment_id = db.record_payment(req.user_id, req.amount)
         logger.info(f"Payment processed id={payment_id} user_id={req.user_id} amount={req.amount}")
-        return {"payment_id": payment_id, "status": "SUCCESS", "version": config.APP_VERSION}
+        return {
+            "payment_id": payment_id,
+            "status": "SUCCESS",
+            "currency": config.DEFAULT_CURRENCY,
+            "version": config.APP_VERSION,
+        }
     except TimeoutError as exc:
         logger.error(f"Payment failed user_id={req.user_id}: {exc}")
         raise HTTPException(status_code=503, detail=str(exc))
