@@ -1,0 +1,44 @@
+[
+  {
+    "query_id": "Q1",
+    "target_version": "v2.0",
+    "query": "ERROR [app=v2.0] Payment failed user_id=u1: Database connection timed out after 0.2s (in_use=5 of pool_size=5)",
+    "expected_ids": ["INC-001", "INC-002", "INC-003"],
+    "note": "INC-001, INC-002, and INC-003 share identical symptom text; retrieval cannot separate them."
+  },
+  {
+    "query_id": "Q2",
+    "target_version": "v2.0",
+    "query": "WARNING [app=v2.0] Rejected invalid payment amount=-50.0 user_id=u12",
+    "expected_ids": ["INC-004"],
+    "note": "Negative payment amount fault."
+  },
+  {
+    "query_id": "Q3",
+    "target_version": "v2.0",
+    "query": "422 Unprocessable Entity on POST /pay missing required field amount",
+    "expected_ids": ["INC-005"],
+    "note": "Missing required field fault."
+  },
+  {
+    "query_id": "Q4",
+    "target_version": "v2.0",
+    "query": "sqlite3.OperationalError: database is locked during concurrent /pay requests",
+    "expected_ids": ["INC-006"],
+    "note": "SQLite write lock under concurrency."
+  },
+  {
+    "query_id": "Q5",
+    "target_version": "v2.0",
+    "query": "FileNotFoundError: No such file or directory: data/payments.db on startup",
+    "expected_ids": ["INC-007"],
+    "note": "Missing database directory on startup."
+  },
+  {
+    "query_id": "Q6",
+    "target_version": "v2.0",
+    "query": "FileNotFoundError: No such file or directory: data/demo_app.log during logger setup",
+    "expected_ids": ["INC-008"],
+    "note": "Missing log directory during logger setup."
+  }
+]
