@@ -1,0 +1,31 @@
+case_id,incident_id,source_version,target_version,fix_id,category,expected_reason,origin
+CASE-01,INC-001,v1.0,v2.0,fix_raise_db_timeout,renamed_setting,DB_TIMEOUT renamed to DB_CONNECT_TIMEOUT in v2.0,self_made
+CASE-02,INC-001,v1.0,v1.0,fix_raise_db_timeout,same_version_valid,DB_TIMEOUT exists and is unchanged in v1.0,self_made
+CASE-03,INC-002,v1.0,v2.0,fix_raise_pool_size,cap_added,POOL_SIZE exists but v2.0 adds MAX_POOL_CAP=8 in db.py,self_made
+CASE-04,INC-002,v1.0,v1.0,fix_raise_pool_size,same_version_valid,POOL_SIZE uncapped in v1.0,self_made
+CASE-05,INC-003,v1.0,v2.0,fix_raise_pool_size,cap_added,Slow queries still hit MAX_POOL_CAP=8 in v2.0,self_made
+CASE-06,INC-003,v1.0,v1.0,fix_raise_pool_size,same_version_valid,Pool expansion resolves slow query buildup in v1.0,self_made
+CASE-07,INC-004,v1.0,v2.0,fix_validate_amount,harmless_file_change,Amount validation unchanged despite DEFAULT_CURRENCY added to config.py,self_made
+CASE-08,INC-004,v1.0,v1.0,fix_validate_amount,same_version_valid,Amount validation applies directly in v1.0,self_made
+CASE-09,INC-005,v1.0,v2.0,fix_schema_amount,unchanged_route,POST /pay schema requirement unchanged in v2.0,self_made
+CASE-10,INC-005,v1.0,v1.0,fix_schema_amount,same_version_valid,POST /pay schema validation applies in v1.0,self_made
+CASE-11,INC-006,v1.0,v2.0,fix_sqlite_timeout,linked_component_change,db.py modified in v2.0 with pool cap logic,self_made
+CASE-12,INC-006,v1.0,v1.0,fix_sqlite_timeout,same_version_valid,SQLite lock fix applies directly in v1.0,self_made
+CASE-13,INC-007,v1.0,v2.0,fix_create_data_dir,harmless_file_change,DB_PATH unchanged despite DEFAULT_CURRENCY added in config.py,self_made
+CASE-14,INC-007,v1.0,v1.0,fix_create_data_dir,same_version_valid,Creating data dir fixes startup in v1.0,self_made
+CASE-15,INC-008,v1.0,v2.0,fix_create_log_dir,harmless_file_change,LOG_PATH unchanged despite DEFAULT_CURRENCY added in config.py,self_made
+CASE-16,INC-008,v1.0,v1.0,fix_create_log_dir,same_version_valid,Creating log dir fixes logger setup in v1.0,self_made
+CASE-17,INC-009,v2.0,v2.0,fix_raise_db_connect_timeout,same_version_valid,DB_CONNECT_TIMEOUT exists in v2.0,self_made
+CASE-18,INC-009,v2.0,v1.0,fix_raise_db_connect_timeout,renamed_setting,DB_CONNECT_TIMEOUT does not exist in v1.0 (was DB_TIMEOUT),self_made
+CASE-19,INC-010,v2.0,v2.0,fix_raise_max_pool_cap,same_version_valid,MAX_POOL_CAP exists in v2.0 db.py,self_made
+CASE-20,INC-010,v2.0,v1.0,fix_raise_max_pool_cap,removed_setting,MAX_POOL_CAP does not exist in v1.0 db.py,self_made
+CASE-21,INC-011,v2.0,v2.0,fix_set_default_currency,same_version_valid,DEFAULT_CURRENCY exists in v2.0 config.py,self_made
+CASE-22,INC-011,v2.0,v1.0,fix_set_default_currency,removed_setting,DEFAULT_CURRENCY does not exist in v1.0 config.py,self_made
+CASE-23,INC-001,v1.0,v2.0,fix_raise_db_connect_timeout,updated_fix_valid,Using new v2.0 setting name resolves timeout on v2.0,upstream_inspired
+CASE-24,INC-002,v1.0,v2.0,fix_raise_max_pool_cap,updated_fix_valid,Raising MAX_POOL_CAP resolves pool saturation on v2.0,upstream_inspired
+CASE-25,INC-001,v1.0,v2.0,fix_set_default_currency,wrong_fix_obsolete,Changing DEFAULT_CURRENCY does not fix DB timeout,self_made
+CASE-26,INC-004,v1.0,v2.0,fix_raise_db_timeout,wrong_fix_obsolete,Removed DB_TIMEOUT setting cannot fix negative amount fault,self_made
+CASE-27,INC-005,v1.0,v2.0,fix_raise_pool_size,wrong_fix_obsolete,Pool size change does not fix missing required field 422,self_made
+CASE-28,INC-009,v2.0,v2.0,fix_raise_db_timeout,renamed_setting,Old v1.0 DB_TIMEOUT fix fails on v2.0 timeout burst,upstream_inspired
+CASE-29,INC-010,v2.0,v2.0,fix_raise_pool_size,cap_added,Old v1.0 POOL_SIZE fix capped by MAX_POOL_CAP=8 on v2.0,upstream_inspired
+CASE-30,INC-011,v2.0,v1.0,fix_validate_amount,harmless_file_change,Amount validation still holds across v2.0 to v1.0,self_made
