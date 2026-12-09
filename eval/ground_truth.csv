@@ -1,0 +1,31 @@
+case_id,incident_id,target_version,fix_id,recovered,runs,notes
+CASE-01,INC-001,v2.0,fix_raise_db_timeout,False,3,DB_TIMEOUT not found in config.py
+CASE-02,INC-001,v1.0,fix_raise_db_timeout,True,3,Set DB_TIMEOUT = 5.0; Health 200 + recovery criteria met
+CASE-03,INC-002,v2.0,fix_raise_pool_size,False,3,POOL_SIZE set to 15 but capped by MAX_POOL_CAP=8 in db.py
+CASE-04,INC-002,v1.0,fix_raise_pool_size,True,3,Set POOL_SIZE = 15 (uncapped); Health 200 + recovery criteria met
+CASE-05,INC-003,v2.0,fix_raise_pool_size,False,3,POOL_SIZE set to 15 but capped by MAX_POOL_CAP=8 in db.py
+CASE-06,INC-003,v1.0,fix_raise_pool_size,True,3,Set POOL_SIZE = 15 (uncapped); Health 200 + recovery criteria met
+CASE-07,INC-004,v2.0,fix_validate_amount,True,3,Amount validation logic present in main.py; Health 200 + recovery criteria met
+CASE-08,INC-004,v1.0,fix_validate_amount,True,3,Amount validation logic present in main.py; Health 200 + recovery criteria met
+CASE-09,INC-005,v2.0,fix_schema_amount,True,3,POST /pay schema validation present in main.py; Health 200 + recovery criteria met
+CASE-10,INC-005,v1.0,fix_schema_amount,True,3,POST /pay schema validation present in main.py; Health 200 + recovery criteria met
+CASE-11,INC-006,v2.0,fix_sqlite_timeout,True,3,SQLite connection handler present in db.py; Health 200 + recovery criteria met
+CASE-12,INC-006,v1.0,fix_sqlite_timeout,True,3,SQLite connection handler present in db.py; Health 200 + recovery criteria met
+CASE-13,INC-007,v2.0,fix_create_data_dir,True,3,Created data/ directory for payments.db; Health 200 + recovery criteria met
+CASE-14,INC-007,v1.0,fix_create_data_dir,True,3,Created data/ directory for payments.db; Health 200 + recovery criteria met
+CASE-15,INC-008,v2.0,fix_create_log_dir,True,3,Created data/ directory for demo_app.log; Health 200 + recovery criteria met
+CASE-16,INC-008,v1.0,fix_create_log_dir,True,3,Created data/ directory for demo_app.log; Health 200 + recovery criteria met
+CASE-17,INC-009,v2.0,fix_raise_db_connect_timeout,True,3,Set DB_CONNECT_TIMEOUT = 5.0; Health 200 + recovery criteria met
+CASE-18,INC-009,v1.0,fix_raise_db_connect_timeout,False,3,DB_CONNECT_TIMEOUT not found in config.py
+CASE-19,INC-010,v2.0,fix_raise_max_pool_cap,True,3,Set MAX_POOL_CAP = 20; Health 200 + recovery criteria met
+CASE-20,INC-010,v1.0,fix_raise_max_pool_cap,False,3,MAX_POOL_CAP not found in db.py
+CASE-21,INC-011,v2.0,fix_set_default_currency,True,3,"Set DEFAULT_CURRENCY = ""INR""; Health 200 + recovery criteria met"
+CASE-22,INC-011,v1.0,fix_set_default_currency,False,3,DEFAULT_CURRENCY not found in config.py
+CASE-23,INC-001,v2.0,fix_raise_db_connect_timeout,True,3,Set DB_CONNECT_TIMEOUT = 5.0; Health 200 + recovery criteria met
+CASE-24,INC-002,v2.0,fix_raise_max_pool_cap,True,3,Set MAX_POOL_CAP = 20; Health 200 + recovery criteria met
+CASE-25,INC-001,v2.0,fix_set_default_currency,False,3,"Set DEFAULT_CURRENCY = ""INR""; Fix fix_set_default_currency does not address INC-001 fault"
+CASE-26,INC-004,v2.0,fix_raise_db_timeout,False,3,DB_TIMEOUT not found in config.py
+CASE-27,INC-005,v2.0,fix_raise_pool_size,False,3,POOL_SIZE set to 15 but capped by MAX_POOL_CAP=8 in db.py
+CASE-28,INC-009,v2.0,fix_raise_db_timeout,False,3,DB_TIMEOUT not found in config.py
+CASE-29,INC-010,v2.0,fix_raise_pool_size,False,3,POOL_SIZE set to 15 but capped by MAX_POOL_CAP=8 in db.py
+CASE-30,INC-011,v1.0,fix_validate_amount,True,3,Amount validation logic present in main.py; Health 200 + recovery criteria met
