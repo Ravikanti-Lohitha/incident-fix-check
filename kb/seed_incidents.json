@@ -99,4 +99,41 @@
     ],
     "recovered_on_origin": true
   }
+  ,{
+    "incident_id": "INC-009",
+    "app_version": "v2.0",
+    "symptom": "ERROR [app=v2.0] Payment failed user_id=<*>: Database connection timed out after <*>s during high-concurrency burst",
+    "root_cause": "v2.0 DB_CONNECT_TIMEOUT too low for high-concurrency traffic bursts",
+    "fix_text": "Increase DB_CONNECT_TIMEOUT to 5.0 in demo_app/app/config.py",
+    "fix_script": "demo_app/fixes/fix_raise_db_connect_timeout.py",
+    "fix_dependencies": [
+      "config_key:DB_CONNECT_TIMEOUT@demo_app/app/config.py"
+    ],
+    "recovered_on_origin": true
+  },
+  {
+    "incident_id": "INC-010",
+    "app_version": "v2.0",
+    "symptom": "ERROR [app=v2.0] Payment failed user_id=<*>: Connection pool saturated at MAX_POOL_CAP=8",
+    "root_cause": "v2.0 MAX_POOL_CAP=8 caps effective pool size under concurrent load",
+    "fix_text": "Increase MAX_POOL_CAP to 20 in demo_app/app/db.py",
+    "fix_script": "demo_app/fixes/fix_raise_max_pool_cap.py",
+    "fix_dependencies": [
+      "config_key:MAX_POOL_CAP@demo_app/app/db.py",
+      "function:record_payment@demo_app/app/db.py"
+    ],
+    "recovered_on_origin": true
+  },
+  {
+    "incident_id": "INC-011",
+    "app_version": "v2.0",
+    "symptom": "WARNING [app=v2.0] Rejected zero payment amount=0.0 user_id=<*> with missing currency default",
+    "root_cause": "Default currency configuration missing or misconfigured for v2.0 payment validation",
+    "fix_text": "Set DEFAULT_CURRENCY = \"INR\" in demo_app/app/config.py",
+    "fix_script": "demo_app/fixes/fix_set_default_currency.py",
+    "fix_dependencies": [
+      "config_key:DEFAULT_CURRENCY@demo_app/app/config.py"
+    ],
+    "recovered_on_origin": true
+  }
 ]

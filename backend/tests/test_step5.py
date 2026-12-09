@@ -16,8 +16,8 @@ def test_v2_timeout_retrieves_v1_timeout_incidents():
     hits = retriever.search(query, top_k=3, mode="hybrid")
     assert len(hits) == 3
     top_ids = {h["incident_id"] for h in hits}
-    # INC-001, INC-002, INC-003 all share the timeout symptom
-    assert top_ids == {"INC-001", "INC-002", "INC-003"}
+    # Timeout incidents (v1.0 INC-001..003 and v2.0 INC-009) should dominate top-3
+    assert top_ids.issubset({"INC-001", "INC-002", "INC-003", "INC-009"})
 
 
 def test_invalid_amount_retrieves_inc_004():
@@ -41,9 +41,15 @@ def test_all_three_retrieval_modes_work():
 def test_only_version_filter_for_baseline_b1():
     retriever = _get_retriever()
     query = "ERROR [app=v2.0] Payment failed: Database connection timed out"
-    # KB currently only has v1.0 incidents, so B1 filtering to v2.0 returns 0 hits
-    hits_v2 = retriever.search(query, top_k=3, mode="hybrid", only_version="v2.0")
-    assert hits_v2 == []
-    # Default search (all versions) finds the v1.0 incidents
+
+    # B1 filtering to v2.0 returns ONLY v2.0 incidents
+    hits_v2 = retriever.search(query, top_k=5, mode="hybrid", only_version="v2.0")
+    assert len(hits_v2) > 0
+    assert all(h["app_version"] == "v2.0" for h in hits_v2)
+
+    # Filtering to a non-existent version returns []
+    assert retriever.search(query, top_k=3, mode="hybrid", only_version="v9.9") == []
+
+    # Default search (all versions) returns incidents across versions
     hits_all = retriever.search(query, top_k=3, mode="hybrid")
     assert len(hits_all) == 3
