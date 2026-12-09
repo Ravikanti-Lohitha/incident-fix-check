@@ -1,0 +1,122 @@
+import ast
+import subprocess
+from dataclasses import dataclass, field
+
+
+@dataclass
+class FileSymbolDiff:
+    file_path: str
+    added_keys: set[str] = field(default_factory=set)
+    removed_keys: set[str] = field(default_factory=set)
+    modified_keys: set[str] = field(default_factory=set)
+    added_functions: set[str] = field(default_factory=set)
+    removed_functions: set[str] = field(default_factory=set)
+    modified_functions: set[str] = field(default_factory=set)
+
+
+@dataclass
+class VersionDiff:
+    source_version: str
+    target_version: str
+    changed_files: list[str]
+    file_diffs: dict[str, FileSymbolDiff]
+
+
+def _git_changed_files(source_version: str, target_version: str) -> list[str]:
+    if source_version == target_version:
+        return []
+    proc = subprocess.run(
+        ["git", "diff", "--name-only", source_version, target_version, "--", "demo_app/app"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+
+
+def _git_show_file(version: str, file_path: str) -> str:
+    proc = subprocess.run(
+        ["git", "show", f"{version}:{file_path}"],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        return ""
+    return proc.stdout
+
+
+def _extract_python_symbols(source_code: str) -> tuple[dict[str, str], dict[str, str]]:
+    """Return (top_level_assignments, functions) mapped to normalized AST dumps."""
+    if not source_code.strip():
+        return {}, {}
+
+    tree = ast.parse(source_code)
+    keys: dict[str, str] = {}
+    functions: dict[str, str] = {}
+
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            val_dump = ast.dump(node.value)
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    keys[target.id] = val_dump
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            val_dump = ast.dump(node.value) if node.value is not None else "None"
+            keys[node.target.id] = val_dump
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            functions[node.name] = ast.dump(node)
+
+    return keys, functions
+
+
+def compute_version_diff(source_version: str, target_version: str) -> VersionDiff:
+    changed_files = _git_changed_files(source_version, target_version)
+    file_diffs: dict[str, FileSymbolDiff] = {}
+
+    for path in changed_files:
+        if not path.endswith(".py"):
+            file_diffs[path] = FileSymbolDiff(file_path=path)
+            continue
+
+        src_code = _git_show_file(source_version, path)
+        tgt_code = _git_show_file(target_version, path)
+
+        src_keys, src_funcs = _extract_python_symbols(src_code)
+        tgt_keys, tgt_funcs = _extract_python_symbols(tgt_code)
+
+        fdiff = FileSymbolDiff(
+            file_path=path,
+            added_keys=set(tgt_keys) - set(src_keys),
+            removed_keys=set(src_keys) - set(tgt_keys),
+            modified_keys={
+                k for k in (set(src_keys) & set(tgt_keys)) if src_keys[k] != tgt_keys[k]
+            },
+            added_functions=set(tgt_funcs) - set(src_funcs),
+            removed_functions=set(src_funcs) - set(tgt_funcs),
+            modified_functions={
+                fn for fn in (set(src_funcs) & set(tgt_funcs)) if src_funcs[fn] != tgt_funcs[fn]
+            },
+        )
+        file_diffs[path] = fdiff
+
+    return VersionDiff(
+        source_version=source_version,
+        target_version=target_version,
+        changed_files=changed_files,
+        file_diffs=file_diffs,
+    )
+
+
+if __name__ == "__main__":
+    diff = compute_version_diff("v1.0", "v2.0")
+    print(f"Diff {diff.source_version} -> {diff.target_version}:")
+    for path, fd in diff.file_diffs.items():
+        print(f"  {path}:")
+        if fd.added_keys:
+            print(f"    + keys: {sorted(fd.added_keys)}")
+        if fd.removed_keys:
+            print(f"    - keys: {sorted(fd.removed_keys)}")
+        if fd.modified_keys:
+            print(f"    ~ keys: {sorted(fd.modified_keys)}")
+        if fd.modified_functions:
+            print(f"    ~ funcs: {sorted(fd.modified_functions)}")
