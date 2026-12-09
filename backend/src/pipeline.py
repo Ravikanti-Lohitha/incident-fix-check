@@ -1,0 +1,78 @@
+import json
+
+from backend.src.database import seed_incidents
+from backend.src.gate import evaluate_fix_compatibility
+from backend.src.parser import detect_version, mask_sensitive, parse_logs
+from backend.src.retriever import HybridRetriever
+
+
+def _normalize_dependencies(raw_deps) -> list[str]:
+    if isinstance(raw_deps, list):
+        return [str(d) for d in raw_deps]
+    if isinstance(raw_deps, str) and raw_deps.strip():
+        try:
+            parsed = json.loads(raw_deps)
+            if isinstance(parsed, list):
+                return [str(d) for d in parsed]
+        except json.JSONDecodeError:
+            return [d.strip() for d in raw_deps.split(",") if d.strip()]
+    return []
+
+
+def _build_query_from_logs(raw_logs: str) -> str:
+    lines = [mask_sensitive(line.strip()) for line in raw_logs.splitlines() if line.strip()]
+    priority = [l for l in lines if any(tag in l.upper() for tag in ("ERROR", "WARNING", "422", "500", "TIMEOUT"))]
+    selected = priority[:5] if priority else lines[:5]
+    return " ".join(selected)
+
+
+def analyze_incident(
+    raw_logs: str,
+    target_version: str | None = None,
+    top_k: int = 3,
+    mode: str = "hybrid",
+) -> dict:
+    """Run parse -> version detect -> hybrid retrieval -> version-consistency gate."""
+    seed_incidents()
+
+    lines = [line for line in raw_logs.splitlines() if line.strip()]
+    version_info = detect_version(lines)
+    parsed = parse_logs(raw_logs)
+
+    resolved_target = target_version or version_info.get("version") or "v2.0"
+    query = _build_query_from_logs(raw_logs)
+
+    retriever = HybridRetriever()
+    hits = retriever.search(query, top_k=top_k, mode=mode)
+
+    recommendations = []
+    for hit in hits:
+        deps = _normalize_dependencies(hit.get("fix_dependencies", []))
+        gate = evaluate_fix_compatibility(
+            source_version=hit["app_version"],
+            target_version=resolved_target,
+            fix_dependencies=deps,
+        )
+        recommendations.append(
+            {
+                "incident_id": hit["incident_id"],
+                "source_version": hit["app_version"],
+                "symptom": hit.get("symptom", ""),
+                "root_cause": hit.get("root_cause", ""),
+                "fix_text": hit.get("fix_text", ""),
+                "retrieval_mode": hit.get("retrieval_mode", mode),
+                "retrieval_score": round(float(hit.get("score", 0.0)), 4),
+                "gate_verdict": gate.verdict,
+                "gate_reason": gate.reason,
+                "checked_dependencies": gate.checked_dependencies,
+            }
+        )
+
+    return {
+        "detected_version": version_info,
+        "target_version": resolved_target,
+        "query_used": query,
+        "parsed_line_count": len(lines),
+        "parsed_templates": len(parsed.get("templates", [])) if isinstance(parsed, dict) else 0,
+        "recommendations": recommendations,
+    }
