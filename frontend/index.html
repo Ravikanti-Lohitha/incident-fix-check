@@ -3,153 +3,495 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>incident-fix-check</title>
+  <title>Incident Fix Checker</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 24px; }
-    .container { max-width: 900px; margin: 0 auto; }
-    h1 { margin: 0 0 6px; font-size: 1.8rem; }
-    .sub { color: #94a3b8; margin: 0 0 20px; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 18px; margin-bottom: 18px; }
-    label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem; }
-    textarea { width: 100%; min-height: 110px; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 10px; font-family: Consolas, monospace; font-size: 0.9rem; box-sizing: border-box; }
-    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-top: 12px; }
-    select, input { background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 8px 10px; }
-    button { background: #3b82f6; color: white; border: none; border-radius: 6px; padding: 9px 16px; font-weight: 600; cursor: pointer; }
-    button:hover { background: #2563eb; }
-    .sample-btn { background: #334155; font-size: 0.82rem; padding: 6px 10px; }
-    .sample-btn:hover { background: #475569; }
-    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
-    .VALID { background: #14532d; color: #86efac; }
-    .NEEDS_REVIEW { background: #78350f; color: #fde68a; }
-    .OBSOLETE { background: #7f1d1d; color: #fca5a5; }
-    .rec { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 14px; margin-top: 12px; }
-    .rec-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-    .meta { color: #94a3b8; font-size: 0.85rem; }
-    code { background: #1e293b; padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #eef2ff 0%, #f0f9ff 50%, #fdf2f8 100%);
+      color: #1e293b;
+      margin: 0;
+      padding: 28px 16px;
+      min-height: 100vh;
+    }
+    .shell {
+      max-width: 1140px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 12px 36px rgba(30, 41, 59, 0.08);
+      border: 1px solid #e2e8f0;
+      overflow: hidden;
+    }
+    /* Top Navbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 26px;
+      background: linear-gradient(90deg, #4f46e5 0%, #2563eb 55%, #06b6d4 100%);
+      color: #ffffff;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #fde047; box-shadow: 0 0 10px #fde047;
+    }
+    .nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #e0f2fe;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.26); color: #ffffff; }
+    .nav-btn.active { background: #ffffff; color: #2563eb; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+
+    .content { padding: 28px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* 2-Column Analyze Grid (Wider Input Column) */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      gap: 30px;
+      align-items: start;
+    }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .col-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #334155;
+      margin: 0 0 14px;
+    }
+
+    /* Larger Dashed Upload Dropzone */
+    .dropzone {
+      border: 2.5px dashed #6366f1;
+      background: #f5f3ff;
+      border-radius: 14px;
+      padding: 34px 20px;
+      min-height: 145px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s;
+      margin-bottom: 16px;
+    }
+    .dropzone:hover { background: #ede9fe; border-color: #4f46e5; }
+    .dropzone-title { font-weight: 700; color: #4338ca; font-size: 1.08rem; }
+    .dropzone-sub { font-size: 0.9rem; color: #64748b; margin-top: 6px; }
+
+    .zip-box {
+      border: 2px dashed #0ea5e9;
+      background: #f0f9ff;
+      border-radius: 14px;
+      padding: 24px 18px;
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .sample-row {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .pill-btn {
+      background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;
+      border-radius: 999px; padding: 6px 12px; font-size: 0.82rem;
+      font-weight: 600; cursor: pointer;
+    }
+    .pill-btn:hover { background: #bae6fd; }
+
+    label {
+      display: block; font-size: 0.9rem; font-weight: 600;
+      color: #475569; margin: 12px 0 6px;
+    }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      color: #0f172a;
+      background: #f8fafc;
+      font-family: inherit;
+    }
+    textarea { font-family: Consolas, monospace; font-size: 0.86rem; min-height: 130px; resize: vertical; }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: #3b82f6; background: #ffffff;
+    }
+
+    .primary-btn {
+      width: 100%;
+      margin-top: 18px;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(90deg, #4f46e5, #2563eb);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
+    }
+    .primary-btn:hover { opacity: 0.94; }
+
+    /* Result Cards */
+    .res-card {
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
+    }
+    .res-card.accent-purple { border-left: 5px solid #8b5cf6; background: #faf5ff; }
+    .res-card.accent-blue { border-left: 5px solid #0ea5e9; background: #f0f9ff; }
+    .res-label { font-size: 0.84rem; font-weight: 600; color: #64748b; margin-bottom: 4px; }
+    .res-val { font-size: 1.04rem; font-weight: 700; color: #0f172a; }
+
+    /* Verdict Highlight Box */
+    .verdict-box {
+      border-radius: 14px;
+      padding: 20px;
+      border: 2px solid #cbd5e1;
+      margin-bottom: 14px;
+    }
+    .verdict-box.OBSOLETE { background: #fff1f2; border-color: #f43f5e; }
+    .verdict-box.NEEDS_REVIEW { background: #fffbeb; border-color: #f59e0b; }
+    .verdict-box.VALID { background: #ecfdf5; border-color: #10b981; }
+
+    .verdict-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 8px; flex-wrap: wrap;
+    }
+    .badge {
+      padding: 5px 14px; border-radius: 999px; font-size: 0.78rem;
+      font-weight: 800; letter-spacing: 0.03em;
+    }
+    .badge.OBSOLETE { background: #f43f5e; color: #ffffff; }
+    .badge.NEEDS_REVIEW { background: #f59e0b; color: #ffffff; }
+    .badge.VALID { background: #10b981; color: #ffffff; }
+
+    .evidence-title { font-size: 0.84rem; font-weight: 700; color: #475569; margin-top: 12px; }
+    .evidence-text { font-size: 0.95rem; color: #1e293b; margin-top: 4px; }
+    .disclaimer {
+      font-size: 0.8rem; color: #64748b; margin-top: 12px;
+      padding-top: 8px; border-top: 1px solid rgba(100,116,139,0.2);
+    }
+
+    .warn-banner {
+      background: #fef3c7; border: 1.5px solid #f59e0b; color: #92400e;
+      border-radius: 10px; padding: 12px 14px; font-size: 0.88rem;
+      margin-bottom: 14px; font-weight: 600;
+    }
+
+    /* Clickable Symbol Chips */
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      border: none; border-radius: 999px; padding: 6px 12px;
+      font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .chip-rem { background: #ffe4e6; color: #be123c; }
+    .chip-mod { background: #fef3c7; color: #b45309; }
+    .chip-add { background: #dcfce7; color: #15803d; }
+    .chip:hover { filter: brightness(0.93); }
+
+    /* Table for Results Tab */
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 12px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-align: center; }
+    th { background: #f1f5f9; color: #334155; font-weight: 700; }
+    td:first-child, th:first-child, td:nth-child(2), th:nth-child(2) { text-align: left; }
+    tr.highlight { background: #eff6ff; font-weight: 700; color: #1d4ed8; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>incident-fix-check</h1>
-    <p class="sub">Change-Aware Historical Incident Retrieval &amp; Version-Consistency Gate</p>
-
-    <div class="card">
-      <div style="margin-bottom: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
-        <span class="meta" style="align-self:center;">Load sample:</span>
-        <button class="sample-btn" onclick="loadSample('timeout')">v2.0 DB Timeout</button>
-        <button class="sample-btn" onclick="loadSample('amount')">v2.0 Invalid Amount</button>
-        <button class="sample-btn" onclick="loadSample('v1')">v1.0 DB Timeout</button>
-      </div>
-
-      <label for="logs">Application Logs</label>
-      <textarea id="logs" placeholder="Paste raw application logs here..."></textarea>
-
-      <div class="row">
-        <div>
-          <label for="target">Target Version (optional)</label>
-          <input id="target" placeholder="Auto-detect" size="12" />
-        </div>
-        <div>
-          <label for="mode">Retrieval Mode</label>
-          <select id="mode">
-            <option value="hybrid" selected>Hybrid (BM25 + Vector)</option>
-            <option value="bm25">BM25 Only</option>
-            <option value="vector">Vector Only</option>
-          </select>
-        </div>
-        <div>
-          <label for="topk">Top-K</label>
-          <input id="topk" type="number" value="3" min="1" max="10" style="width:60px;" />
-        </div>
-        <button onclick="analyze()">Analyze Incident</button>
+  <div class="shell">
+    <div class="topbar">
+      <div class="brand"><span class="brand-dot"></span> Incident Fix Checker</div>
+      <div class="nav">
+        <button class="nav-btn active" onclick="switchTab('analyze', this)">Analyze</button>
+        <button class="nav-btn" onclick="switchTab('upload', this)">Upload App (.zip)</button>
+        <button class="nav-btn" onclick="switchTab('history', this)">History</button>
+        <button class="nav-btn" onclick="switchTab('results', this)">Results</button>
       </div>
     </div>
 
-    <div id="output"></div>
+    <div class="content">
+      <!-- TAB 1: ANALYZE -->
+      <div id="tab-analyze" class="tab-panel active">
+        <div class="grid-2">
+          <!-- Left: 1. Input -->
+          <div>
+            <h2 class="col-title">1. Input</h2>
 
-    <div class="card" style="margin-top: 24px;">
-      <h2 style="margin: 0 0 8px; font-size: 1.25rem;">Upload Your Own Python App (.zip)</h2>
-      <p class="meta" style="margin: 0 0 12px;">
-        Upload an old version and a new version of any Python app to inspect AST symbol changes and test a fix dependency.
-      </p>
-      <div class="row">
-        <div>
-          <label for="oldZip">Old Version (.zip)</label>
-          <input id="oldZip" type="file" accept=".zip" />
-        </div>
-        <div>
-          <label for="newZip">New Version (.zip)</label>
-          <input id="newZip" type="file" accept=".zip" />
+            <div class="dropzone" onclick="document.getElementById('logFile').click()">
+              <div class="dropzone-title">Upload error log (.log / .txt)</div>
+              <div id="logFileName" class="dropzone-sub">Click anywhere in this box to choose a log file</div>
+              <input id="logFile" type="file" accept=".log,.txt,text/plain" style="display:none" onchange="loadLogFile(event)" />
+            </div>
+
+            <div class="sample-row">
+              <button class="pill-btn" onclick="loadSample('timeout')">v2.0 Timeout</button>
+              <button class="pill-btn" onclick="loadSample('amount')">v2.0 Invalid Amount</button>
+              <button class="pill-btn" onclick="loadSample('v1')">v1.0 Timeout</button>
+            </div>
+
+            <label for="logs">Log Preview / Paste Logs</label>
+            <textarea id="logs" placeholder="Paste raw logs or upload a .log file above..."></textarea>
+
+            <label for="target">App version</label>
+            <input id="target" type="text" placeholder="Auto-detect (e.g. v2.0)" />
+
+            <label for="service">Service (optional)</label>
+            <input id="service" type="text" value="payment" placeholder="e.g. payment" />
+
+            <label for="mode">Retrieval mode</label>
+            <select id="mode">
+              <option value="hybrid" selected>Hybrid (BM25 + Vector)</option>
+              <option value="bm25">BM25 Only</option>
+              <option value="vector">Vector Only</option>
+            </select>
+
+            <button class="primary-btn" onclick="analyze()">Analyze incident</button>
+          </div>
+
+          <!-- Right: 2. Result -->
+          <div>
+            <h2 class="col-title">2. Result</h2>
+            <div id="output">
+              <div class="res-card">
+                <div class="res-label">Ready</div>
+                <div class="res-val" style="font-weight:500; color:#64748b;">
+                  Upload a log file or pick a sample on the left, then click <strong>Analyze incident</strong>.
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-      <div style="margin-top: 12px;">
-        <label for="customDeps">Fix Dependency to Check (optional, one per line)</label>
-        <textarea id="customDeps" style="min-height: 60px;" placeholder="e.g. config_key:DB_TIMEOUT@app/config.py"></textarea>
+
+      <!-- TAB 2: UPLOAD APP (.ZIP) -->
+      <div id="tab-upload" class="tab-panel">
+        <h2 class="col-title">Compare Any Two Versions of a Python App (.zip)</h2>
+        <p style="color:#64748b; font-size:0.92rem; margin-top:0;">
+          Upload Old Version and New Version <code>.zip</code> files to inspect AST symbol changes. Then <strong>click any symbol chip</strong> below to run the Version-Consistency Gate automatically.
+        </p>
+
+        <div class="grid-2" style="grid-template-columns: 1fr 1fr;">
+          <div class="zip-box">
+            <label for="oldZip" style="margin:0; font-size:1rem; color:#0369a1;">Old Version (.zip)</label>
+            <input id="oldZip" type="file" accept=".zip" />
+          </div>
+          <div class="zip-box">
+            <label for="newZip" style="margin:0; font-size:1rem; color:#0369a1;">New Version (.zip)</label>
+            <input id="newZip" type="file" accept=".zip" />
+          </div>
+        </div>
+
+        <button class="primary-btn" style="max-width:280px;" onclick="analyzeUpload([])">Compare Uploaded App</button>
+
+        <div id="uploadGateOutput" style="margin-top:18px;"></div>
+        <div id="uploadOutput" style="margin-top:14px;"></div>
       </div>
-      <div class="row">
-        <button onclick="analyzeUpload()">Compare Uploaded App</button>
+
+      <!-- TAB 3: HISTORY -->
+      <div id="tab-history" class="tab-panel">
+        <h2 class="col-title">Recent Session Analyses</h2>
+        <div id="historyList" style="color:#64748b;">No analyses run yet in this session.</div>
+      </div>
+
+      <!-- TAB 4: RESULTS -->
+      <div id="tab-results" class="tab-panel">
+        <h2 class="col-title">Evaluation Benchmark (30 Ground-Truth Cases, 40/60 Split)</h2>
+        <p style="color:#64748b; font-size:0.9rem; margin-top:0;">
+          Comparing our AST Symbol-Level Gate against Version-Filter (B1), No Gate (B2), and File-Level Diff (B3).
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Split</th><th>System</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>Unsafe-Apply</th><th>False-Block</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Dev (n=12)</td><td>B1_version_filter</td><td>0.750</td><td>1.000</td><td>0.625</td><td>0.769</td><td>0.000</td><td>0.375</td></tr>
+            <tr><td>Dev (n=12)</td><td>B2_no_gate</td><td>0.667</td><td>0.667</td><td>1.000</td><td>0.800</td><td>1.000</td><td>0.000</td></tr>
+            <tr><td>Dev (n=12)</td><td>B3_file_diff</td><td>0.750</td><td>1.000</td><td>0.625</td><td>0.769</td><td>0.000</td><td>0.375</td></tr>
+            <tr class="highlight"><td>Dev (n=12)</td><td>Ours_ast_gate</td><td>0.833</td><td>1.000</td><td>0.750</td><td>0.857</td><td>0.000</td><td>0.250</td></tr>
+            <tr><td>Test (n=18)</td><td>B1_version_filter</td><td>0.611</td><td>0.750</td><td>0.546</td><td>0.632</td><td>0.286</td><td>0.455</td></tr>
+            <tr><td>Test (n=18)</td><td>B2_no_gate</td><td>0.611</td><td>0.611</td><td>1.000</td><td>0.759</td><td>1.000</td><td>0.000</td></tr>
+            <tr><td>Test (n=18)</td><td>B3_file_diff</td><td>0.611</td><td>0.750</td><td>0.546</td><td>0.632</td><td>0.286</td><td>0.455</td></tr>
+            <tr class="highlight"><td>Test (n=18)</td><td>Ours_ast_gate</td><td>0.667</td><td>0.727</td><td>0.727</td><td>0.727</td><td>0.429</td><td>0.273</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
-
-    <div id="uploadOutput"></div>
   </div>
 
   <script>
     const SAMPLES = {
-      timeout: "ERROR [app=v2.0] Payment failed user_id=u9: Database connection timed out after 0.2s (in_use=5 of pool_size=5)",
-      amount: "WARNING [app=v2.0] Rejected invalid payment amount=-50.0 user_id=u3",
-      v1: "ERROR [app=v1.0] Payment failed user_id=u2: Database connection timed out after 0.2s (in_use=5 of pool_size=5)"
+      timeout: {
+        name: "app_v2_timeout.log",
+        ver: "v2.0",
+        text: "ERROR [app=v2.0] Payment failed user_id=u9: Database connection timed out after 0.2s (in_use=5 of pool_size=5)"
+      },
+      amount: {
+        name: "app_v2_amount.log",
+        ver: "v2.0",
+        text: "WARNING [app=v2.0] Rejected invalid payment amount=-50.0 user_id=u3"
+      },
+      v1: {
+        name: "app_v1_timeout.log",
+        ver: "v1.0",
+        text: "ERROR [app=v1.0] Payment failed user_id=u2: Database connection timed out after 0.2s (in_use=5 of pool_size=5)"
+      }
     };
 
+    const sessionHistory = [];
+    let cachedZipB64 = { old: null, new: null };
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      btn.classList.add("active");
+    }
+
     function loadSample(key) {
-      document.getElementById("logs").value = SAMPLES[key];
+      const s = SAMPLES[key];
+      document.getElementById("logs").value = s.text;
+      document.getElementById("target").value = s.ver;
+      document.getElementById("logFileName").textContent = s.name;
+    }
+
+    function loadLogFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById("logs").value = reader.result;
+        document.getElementById("logFileName").textContent = file.name;
+      };
+      reader.readAsText(file);
     }
 
     async function analyze() {
       const raw_logs = document.getElementById("logs").value.trim();
-      if (!raw_logs) return alert("Please paste some logs or click a sample button.");
+      if (!raw_logs) return alert("Please upload a log file, paste logs, or pick a sample.");
 
       const target_version = document.getElementById("target").value.trim() || null;
       const mode = document.getElementById("mode").value;
-      const top_k = parseInt(document.getElementById("topk").value, 10) || 3;
-
       const out = document.getElementById("output");
-      out.innerHTML = '<div class="card">Analyzing...</div>';
+      out.innerHTML = '<div class="res-card">Analyzing logs and checking code compatibility...</div>';
 
       try {
         const resp = await fetch("/analyze", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ raw_logs, target_version, top_k, mode })
+          body: JSON.stringify({ raw_logs, target_version, top_k: 3, mode })
         });
         const data = await resp.json();
-        if (!resp.ok) throw new Error(data.detail || "Request failed");
+        if (!resp.ok) throw new Error(data.detail || "Analysis failed");
 
-        let html = `
-          <div class="card">
-            <strong>Detected Target Version:</strong> <code>${data.target_version}</code>
-            &nbsp;|&nbsp; <strong>Lines Parsed:</strong> ${data.parsed_line_count}
-            &nbsp;|&nbsp; <strong>Recommendations:</strong> ${data.recommendations.length}
+        const recs = data.recommendations || [];
+        if (!recs.length) {
+          out.innerHTML = '<div class="warn-banner">No matching historical incidents found in the knowledge base.</div>';
+          return;
+        }
+
+        const top = recs[0];
+        const lowConf = top.retrieval_score < 0.015;
+        let html = "";
+
+        if (lowConf) {
+          html += `<div class="warn-banner">Low-confidence match (score ${top.retrieval_score}): This log may belong to an unknown app not yet in the knowledge base.</div>`;
+        }
+
+        html += `
+          <div class="res-card accent-purple">
+            <div class="res-label">Likely root cause</div>
+            <div class="res-val">${top.root_cause || top.symptom}</div>
+          </div>
+
+          <div class="res-card accent-blue">
+            <div class="res-label">Most similar past incident</div>
+            <div class="res-val">${top.incident_id} (version ${top.source_version}), score ${top.retrieval_score}</div>
+          </div>
+
+          <div class="verdict-box ${top.gate_verdict}">
+            <div class="verdict-head">
+              <span class="res-label" style="margin:0;">Old fix from ${top.incident_id}</span>
+              <span class="badge ${top.gate_verdict}">${top.gate_verdict.replace("_", " ")}</span>
+            </div>
+            <div class="res-val">${top.fix_text}</div>
+            <div class="evidence-title">Evidence from the version comparison (${top.source_version} &rarr; ${data.target_version})</div>
+            <div class="evidence-text">${top.gate_reason}</div>
+            <div class="disclaimer">Suggestion only. A person reviews it before applying.</div>
+          </div>
         `;
 
-        for (const r of data.recommendations) {
-          html += `
-            <div class="rec">
-              <div class="rec-head">
-                <div><strong>${r.incident_id}</strong> <span class="meta">(from ${r.source_version} &bull; score ${r.retrieval_score})</span></div>
-                <span class="badge ${r.gate_verdict}">${r.gate_verdict}</span>
-              </div>
-              <div><strong>Symptom:</strong> ${r.symptom}</div>
-              <div><strong>Fix:</strong> ${r.fix_text}</div>
-              <div class="meta" style="margin-top:6px;"><strong>Gate Reason:</strong> ${r.gate_reason}</div>
-            </div>
-          `;
+        if (recs.length > 1) {
+          html += `<div class="res-label" style="margin-top:14px;">Other candidate fixes</div>`;
+          for (const r of recs.slice(1)) {
+            html += `
+              <div class="res-card" style="padding:12px 14px;">
+                <div class="verdict-head" style="margin-bottom:4px;">
+                  <strong>${r.incident_id} (${r.source_version})</strong>
+                  <span class="badge ${r.gate_verdict}">${r.gate_verdict.replace("_", " ")}</span>
+                </div>
+                <div style="font-size:0.9rem;">${r.fix_text}</div>
+                <div class="res-label" style="margin-top:4px;">${r.gate_reason}</div>
+              </div>`;
+          }
         }
-        html += "</div>";
+
         out.innerHTML = html;
+
+        sessionHistory.unshift({
+          time: new Date().toLocaleTimeString(),
+          target: data.target_version,
+          incident: top.incident_id,
+          verdict: top.gate_verdict,
+          fix: top.fix_text
+        });
+        renderHistory();
       } catch (err) {
-        out.innerHTML = `<div class="card" style="border-color:#ef4444;">Error: ${err.message}</div>`;
+        out.innerHTML = `<div class="warn-banner" style="background:#ffe4e6; border-color:#f43f5e; color:#9f1239;">Error: ${err.message}</div>`;
       }
+    }
+
+    function renderHistory() {
+      const el = document.getElementById("historyList");
+      if (!sessionHistory.length) return;
+      el.innerHTML = sessionHistory.map(h => `
+        <div class="res-card">
+          <div class="verdict-head" style="margin-bottom:4px;">
+            <strong>${h.time} &bull; Target ${h.target} &bull; Matched ${h.incident}</strong>
+            <span class="badge ${h.verdict}">${h.verdict.replace("_", " ")}</span>
+          </div>
+          <div style="font-size:0.9rem; color:#334155;">${h.fix}</div>
+        </div>
+      `).join("");
     }
 
     function fileToBase64(file) {
@@ -161,56 +503,70 @@
       });
     }
 
-    async function analyzeUpload() {
+    async function analyzeUpload(deps = []) {
       const oldFile = document.getElementById("oldZip").files[0];
       const newFile = document.getElementById("newZip").files[0];
       if (!oldFile || !newFile) return alert("Please select both Old Version (.zip) and New Version (.zip).");
 
-      const deps = document.getElementById("customDeps").value
-        .split("\n").map(s => s.trim()).filter(Boolean);
-
       const out = document.getElementById("uploadOutput");
-      out.innerHTML = '<div class="card">Analyzing uploaded zip files...</div>';
+      const gateOut = document.getElementById("uploadGateOutput");
+      if (!deps.length) {
+        out.innerHTML = '<div class="res-card">Scanning uploaded .zip archives...</div>';
+        gateOut.innerHTML = "";
+      } else {
+        gateOut.innerHTML = '<div class="res-card">Checking dependency against uploaded app...</div>';
+      }
 
       try {
-        const [old_zip_b64, new_zip_b64] = await Promise.all([
-          fileToBase64(oldFile),
-          fileToBase64(newFile)
-        ]);
+        if (!cachedZipB64.old || !deps.length) {
+          const [old_zip_b64, new_zip_b64] = await Promise.all([
+            fileToBase64(oldFile),
+            fileToBase64(newFile)
+          ]);
+          cachedZipB64 = { old: old_zip_b64, new: new_zip_b64 };
+        }
 
         const resp = await fetch("/analyze-upload", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ old_zip_b64, new_zip_b64, fix_dependencies: deps })
+          body: JSON.stringify({
+            old_zip_b64: cachedZipB64.old,
+            new_zip_b64: cachedZipB64.new,
+            fix_dependencies: deps
+          })
         });
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.detail || "Upload analysis failed");
 
-        let html = `<div class="card"><strong>Changed Python Files:</strong> ${data.changed_files.length}`;
         if (data.gate_result) {
-          html += `
-            <div class="rec">
-              <div class="rec-head">
-                <strong>Gate Verdict for Uploaded App</strong>
-                <span class="badge ${data.gate_result.verdict}">${data.gate_result.verdict}</span>
+          const g = data.gate_result;
+          gateOut.innerHTML = `
+            <div class="verdict-box ${g.verdict}">
+              <div class="verdict-head">
+                <span class="res-label" style="margin:0;">Gate Check: <code>${deps[0]}</code></span>
+                <span class="badge ${g.verdict}">${g.verdict.replace("_", " ")}</span>
               </div>
-              <div class="meta">${data.gate_result.reason}</div>
+              <div class="evidence-text">${g.reason}</div>
+              <div class="disclaimer">Suggestion only. A person reviews it before applying.</div>
             </div>`;
         }
-        for (const [path, fd] of Object.entries(data.symbol_diff)) {
-          html += `<div class="rec"><strong>${path}</strong><div class="meta">`;
-          if (fd.added_keys.length) html += `<div>+ Keys: ${fd.added_keys.join(", ")}</div>`;
-          if (fd.removed_keys.length) html += `<div>- Keys: ${fd.removed_keys.join(", ")}</div>`;
-          if (fd.modified_keys.length) html += `<div>~ Keys: ${fd.modified_keys.join(", ")}</div>`;
-          if (fd.added_functions.length) html += `<div>+ Functions: ${fd.added_functions.join(", ")}</div>`;
-          if (fd.removed_functions.length) html += `<div>- Functions: ${fd.removed_functions.join(", ")}</div>`;
-          if (fd.modified_functions.length) html += `<div>~ Functions: ${fd.modified_functions.join(", ")}</div>`;
-          html += `</div></div>`;
+
+        if (!deps.length) {
+          let html = `<div class="res-label">Changed Python Files (${data.changed_files.length}) &mdash; click any symbol to test it with the Gate:</div>`;
+          for (const [path, fd] of Object.entries(data.symbol_diff)) {
+            html += `<div class="res-card"><strong>${path}</strong><div class="chip-wrap">`;
+            fd.removed_keys.forEach(k => html += `<button class="chip chip-rem" onclick="analyzeUpload(['config_key:${k}@${path}'])">- key: ${k}</button>`);
+            fd.modified_keys.forEach(k => html += `<button class="chip chip-mod" onclick="analyzeUpload(['config_key:${k}@${path}'])">~ key: ${k}</button>`);
+            fd.added_keys.forEach(k => html += `<button class="chip chip-add" onclick="analyzeUpload(['config_key:${k}@${path}'])">+ key: ${k}</button>`);
+            fd.removed_functions.forEach(f => html += `<button class="chip chip-rem" onclick="analyzeUpload(['function:${f}@${path}'])">- fn: ${f}()</button>`);
+            fd.modified_functions.forEach(f => html += `<button class="chip chip-mod" onclick="analyzeUpload(['function:${f}@${path}'])">~ fn: ${f}()</button>`);
+            fd.added_functions.forEach(f => html += `<button class="chip chip-add" onclick="analyzeUpload(['function:${f}@${path}'])">+ fn: ${f}()</button>`);
+            html += `</div></div>`;
+          }
+          out.innerHTML = html;
         }
-        html += "</div>";
-        out.innerHTML = html;
       } catch (err) {
-        out.innerHTML = `<div class="card" style="border-color:#ef4444;">Error: ${err.message}</div>`;
+        out.innerHTML = `<div class="warn-banner" style="background:#ffe4e6; border-color:#f43f5e; color:#9f1239;">Error: ${err.message}</div>`;
       }
     }
 
