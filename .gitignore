@@ -9,3 +9,4 @@ data/
 results/*.tmp
 .vscode/
 kb/incidents.db
+sample_logs/
