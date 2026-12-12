@@ -1,9 +1,16 @@
-from fastapi import FastAPI
+import base64
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from backend.src.change_diff import compute_zip_diff
+from backend.src.gate import evaluate_fix_compatibility
 from backend.src.pipeline import analyze_incident
 
 app = FastAPI(title="incident-fix-check API", version="0.1.0")
+FRONTEND_INDEX = Path(__file__).resolve().parents[2] / "frontend" / "index.html"
 
 
 class AnalyzeRequest(BaseModel):
@@ -13,6 +20,17 @@ class AnalyzeRequest(BaseModel):
     )
     top_k: int = Field(default=3, ge=1, le=10)
     mode: str = Field(default="hybrid", pattern="^(bm25|vector|hybrid)$")
+
+
+class UploadAnalyzeRequest(BaseModel):
+    old_zip_b64: str = Field(..., min_length=1)
+    new_zip_b64: str = Field(..., min_length=1)
+    fix_dependencies: list[str] = Field(default_factory=list)
+
+
+@app.get("/")
+def index():
+    return FileResponse(FRONTEND_INDEX)
 
 
 @app.get("/health")
@@ -28,3 +46,45 @@ def analyze(req: AnalyzeRequest) -> dict:
         top_k=req.top_k,
         mode=req.mode,
     )
+
+
+@app.post("/analyze-upload")
+def analyze_upload(req: UploadAnalyzeRequest) -> dict:
+    try:
+        old_bytes = base64.b64decode(req.old_zip_b64)
+        new_bytes = base64.b64decode(req.new_zip_b64)
+        diff = compute_zip_diff(old_bytes, new_bytes)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid zip upload: {exc}")
+
+    serialized_diff = {
+        path: {
+            "added_keys": sorted(fd.added_keys),
+            "removed_keys": sorted(fd.removed_keys),
+            "modified_keys": sorted(fd.modified_keys),
+            "added_functions": sorted(fd.added_functions),
+            "removed_functions": sorted(fd.removed_functions),
+            "modified_functions": sorted(fd.modified_functions),
+        }
+        for path, fd in diff.file_diffs.items()
+    }
+
+    gate_result = None
+    if req.fix_dependencies:
+        gate = evaluate_fix_compatibility(
+            source_version="uploaded-old",
+            target_version="uploaded-new",
+            fix_dependencies=req.fix_dependencies,
+            diff=diff,
+        )
+        gate_result = {
+            "verdict": gate.verdict,
+            "reason": gate.reason,
+            "checked_dependencies": gate.checked_dependencies,
+        }
+
+    return {
+        "changed_files": diff.changed_files,
+        "symbol_diff": serialized_diff,
+        "gate_result": gate_result,
+    }

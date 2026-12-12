@@ -1,5 +1,7 @@
 import ast
+import io
 import subprocess
+import zipfile
 from dataclasses import dataclass, field
 
 
@@ -98,6 +100,61 @@ def compute_version_diff(source_version: str, target_version: str) -> VersionDif
             },
         )
         file_diffs[path] = fdiff
+
+    return VersionDiff(
+        source_version=source_version,
+        target_version=target_version,
+        changed_files=changed_files,
+        file_diffs=file_diffs,
+    )
+def _read_py_files_from_zip(zip_bytes: bytes) -> dict[str, str]:
+    """Read all .py files from a zip archive, normalizing paths."""
+    files: dict[str, str] = {}
+    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
+        for name in zf.namelist():
+            if name.endswith(".py") and not name.startswith("__MACOSX"):
+                clean = name.lstrip("./")
+                files[clean] = zf.read(name).decode("utf-8", errors="replace")
+    return files
+
+
+def compute_zip_diff(
+    old_zip_bytes: bytes,
+    new_zip_bytes: bytes,
+    source_version: str = "uploaded-old",
+    target_version: str = "uploaded-new",
+) -> VersionDiff:
+    """Compare two uploaded Python app .zip archives at the AST symbol level."""
+    old_files = _read_py_files_from_zip(old_zip_bytes)
+    new_files = _read_py_files_from_zip(new_zip_bytes)
+
+    all_paths = sorted(set(old_files) | set(new_files))
+    changed_files: list[str] = []
+    file_diffs: dict[str, FileSymbolDiff] = {}
+
+    for path in all_paths:
+        src_code = old_files.get(path, "")
+        tgt_code = new_files.get(path, "")
+        if src_code == tgt_code:
+            continue
+
+        changed_files.append(path)
+        src_keys, src_funcs = _extract_python_symbols(src_code)
+        tgt_keys, tgt_funcs = _extract_python_symbols(tgt_code)
+
+        file_diffs[path] = FileSymbolDiff(
+            file_path=path,
+            added_keys=set(tgt_keys) - set(src_keys),
+            removed_keys=set(src_keys) - set(tgt_keys),
+            modified_keys={
+                k for k in (set(src_keys) & set(tgt_keys)) if src_keys[k] != tgt_keys[k]
+            },
+            added_functions=set(tgt_funcs) - set(src_funcs),
+            removed_functions=set(src_funcs) - set(tgt_funcs),
+            modified_functions={
+                fn for fn in (set(src_funcs) & set(tgt_funcs)) if src_funcs[fn] != tgt_funcs[fn]
+            },
+        )
 
     return VersionDiff(
         source_version=source_version,
