@@ -2,6 +2,7 @@ import csv
 import json
 import os
 import random
+import time
 from pathlib import Path
 
 import httpx
@@ -15,8 +16,12 @@ SPLIT_PATH = Path("eval/split.json")
 RESULTS_DIR = Path("results")
 SUMMARY_CSV = RESULTS_DIR / "eval_summary.csv"
 PREDICTIONS_CSV = RESULTS_DIR / "eval_predictions.csv"
+LLM_CACHE_PATH = RESULTS_DIR / "llm_cache.json"
 
-# Exact dependencies for each candidate fix script
+_LAST_LLM_CALL_TS = 0.0
+_MIN_LLM_INTERVAL_SEC = float(os.getenv("LLM_INTERVAL_SEC", "4.2"))
+_RESOLVED_GEMINI_MODEL: str | None = None
+
 FIX_DEPENDENCIES: dict[str, list[str]] = {
     "fix_raise_db_timeout": ["config_key:DB_TIMEOUT@demo_app/app/config.py"],
     "fix_raise_db_connect_timeout": ["config_key:DB_CONNECT_TIMEOUT@demo_app/app/config.py"],
@@ -45,6 +50,22 @@ ALL_SYSTEMS = [
     "B5_llm_with_diff",
     "Ours_ast_gate",
 ]
+
+
+def _load_llm_cache() -> dict[str, str]:
+    if LLM_CACHE_PATH.exists():
+        try:
+            data = json.loads(LLM_CACHE_PATH.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return {str(k): str(v) for k, v in data.items()}
+        except Exception:
+            pass
+    return {}
+
+
+def _save_llm_cache(cache: dict[str, str]) -> None:
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    LLM_CACHE_PATH.write_text(json.dumps(cache, indent=2, sort_keys=True), encoding="utf-8")
 
 
 def _dep_files(deps: list[str]) -> set[str]:
@@ -80,68 +101,189 @@ def _summarize_diff_for_llm(diff: VersionDiff) -> str:
     return "\n".join(lines)
 
 
-def _call_llm_verdict(prompt: str) -> str | None:
-    """Call Gemini or OpenAI if an API key is configured; otherwise return None."""
-    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if gemini_key:
-        url = (
+def _pace_llm_calls() -> None:
+    global _LAST_LLM_CALL_TS
+    now = time.time()
+    wait = _MIN_LLM_INTERVAL_SEC - (now - _LAST_LLM_CALL_TS)
+    if wait > 0:
+        time.sleep(wait)
+    _LAST_LLM_CALL_TS = time.time()
+
+
+def _resolve_gemini_model(gemini_key: str) -> str:
+    """Resolve and cache a Gemini model that actually responds to generateContent."""
+    global _RESOLVED_GEMINI_MODEL
+    if _RESOLVED_GEMINI_MODEL:
+        return _RESOLVED_GEMINI_MODEL
+
+    env_model = os.getenv("GEMINI_MODEL", "").strip()
+    if env_model:
+        _RESOLVED_GEMINI_MODEL = env_model.removeprefix("models/")
+        print(f"[LLM] Using configured Gemini model: {_RESOLVED_GEMINI_MODEL}")
+        return _RESOLVED_GEMINI_MODEL
+
+    try:
+        resp = httpx.get(
+            f"https://generativelanguage.googleapis.com/v1beta/models?key={gemini_key}",
+            timeout=15.0,
+        )
+        resp.raise_for_status()
+    except Exception as exc:
+        safe_err = str(exc).split("?key=")[0]
+        raise RuntimeError(f"Failed to list Gemini models: {safe_err}") from None
+
+    models = resp.json().get("models", [])
+    raw_candidates = [
+        m["name"].removeprefix("models/")
+        for m in models
+        if "generateContent" in m.get("supportedGenerationMethods", [])
+        and "gemini" in m.get("name", "").lower()
+        and not any(
+            bad in m.get("name", "").lower()
+            for bad in ("image", "audio", "tts", "embedding", "robotics", "computer-use")
+        )
+    ]
+
+    preferred_order = [
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-3.1-flash-lite-preview",
+        "gemini-3-flash-preview",
+    ]
+    ordered = [m for m in preferred_order if m in raw_candidates] + [
+        m for m in raw_candidates if m not in preferred_order
+    ]
+
+    for candidate in ordered:
+        test_url = (
             "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"gemini-2.0-flash:generateContent?key={gemini_key}"
+            f"{candidate}:generateContent?key={gemini_key}"
         )
         try:
-            resp = httpx.post(
-                url,
-                json={"contents": [{"parts": [{"text": prompt}]}]},
-                timeout=20.0,
+            probe = httpx.post(
+                test_url,
+                json={"contents": [{"parts": [{"text": "Reply OK"}]}]},
+                timeout=12.0,
             )
-            resp.raise_for_status()
-            text = resp.json()["candidates"][0]["content"]["parts"][0]["text"].upper()
-            for label in ("LIKELY_OBSOLETE", "OBSOLETE", "UNKNOWN", "VALID"):
-                if label in text:
-                    return "OBSOLETE" if label == "LIKELY_OBSOLETE" else label
+            if probe.status_code == 200:
+                _RESOLVED_GEMINI_MODEL = candidate
+                print(f"[LLM] Verified working Gemini model: {_RESOLVED_GEMINI_MODEL}")
+                return _RESOLVED_GEMINI_MODEL
         except Exception:
-            return "UNKNOWN"
+            continue
+
+    raise RuntimeError(f"No working Gemini generateContent model found among: {ordered[:8]}")
+
+
+def _parse_verdict_text(text: str) -> str:
+    upper = text.upper()
+    for label in ("LIKELY_OBSOLETE", "OBSOLETE", "UNKNOWN", "VALID"):
+        if label in upper:
+            return "OBSOLETE" if label == "LIKELY_OBSOLETE" else label
+    return "UNKNOWN"
+
+
+def _call_llm_verdict(prompt: str) -> str | None:
+    """Call Gemini or OpenAI with pacing and retries; raises on quota/network exhaustion."""
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if gemini_key:
+        model_name = _resolve_gemini_model(gemini_key)
+        url = (
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model_name}:generateContent?key={gemini_key}"
+        )
+        max_attempts = 5
+        for attempt in range(max_attempts):
+            _pace_llm_calls()
+            try:
+                resp = httpx.post(
+                    url,
+                    json={"contents": [{"parts": [{"text": prompt}]}]},
+                    timeout=25.0,
+                )
+                if resp.status_code in (429, 503):
+                    if attempt == max_attempts - 1:
+                        raise RuntimeError(
+                            f"Gemini API returned HTTP {resp.status_code} on all {max_attempts} attempts "
+                            f"(model={model_name}). Not caching failed verdict."
+                        )
+                    wait_s = 15.0 * (attempt + 1)
+                    print(f"    [HTTP {resp.status_code} transient limit, retrying in {wait_s:.0f}s...]")
+                    time.sleep(wait_s)
+                    continue
+                resp.raise_for_status()
+                text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+                return _parse_verdict_text(text)
+            except RuntimeError:
+                raise
+            except Exception as exc:
+                safe_err = str(exc).split("?key=")[0]
+                if attempt == max_attempts - 1:
+                    raise RuntimeError(f"Gemini API failed after retries: {safe_err}") from None
+                wait_s = 8.0 * (attempt + 1)
+                print(f"    [network/API hiccup: {safe_err} — retrying in {wait_s:.0f}s...]")
+                time.sleep(wait_s)
+        raise RuntimeError("Gemini API failed to produce a verdict.")
 
     openai_key = os.getenv("OPENAI_API_KEY", "").strip()
     if openai_key:
-        try:
-            resp = httpx.post(
-                "https://api.openai.com/v1/chat/completions",
-                headers={"Authorization": f"Bearer {openai_key}"},
-                json={
-                    "model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
-                    "messages": [{"role": "user", "content": prompt}],
-                    "temperature": 0,
-                },
-                timeout=20.0,
-            )
-            resp.raise_for_status()
-            text = resp.json()["choices"][0]["message"]["content"].upper()
-            for label in ("LIKELY_OBSOLETE", "OBSOLETE", "UNKNOWN", "VALID"):
-                if label in text:
-                    return "OBSOLETE" if label == "LIKELY_OBSOLETE" else label
-        except Exception:
-            return "UNKNOWN"
+        max_attempts = 5
+        for attempt in range(max_attempts):
+            _pace_llm_calls()
+            try:
+                resp = httpx.post(
+                    "https://api.openai.com/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {openai_key}"},
+                    json={
+                        "model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+                        "messages": [{"role": "user", "content": prompt}],
+                        "temperature": 0,
+                    },
+                    timeout=25.0,
+                )
+                if resp.status_code in (429, 503):
+                    if attempt == max_attempts - 1:
+                        raise RuntimeError(
+                            f"OpenAI API returned HTTP {resp.status_code} on all {max_attempts} attempts."
+                        )
+                    time.sleep(15.0 * (attempt + 1))
+                    continue
+                resp.raise_for_status()
+                text = resp.json()["choices"][0]["message"]["content"]
+                return _parse_verdict_text(text)
+            except RuntimeError:
+                raise
+            except Exception as exc:
+                if attempt == max_attempts - 1:
+                    raise RuntimeError(f"OpenAI API failed after retries: {exc}") from None
+                time.sleep(8.0 * (attempt + 1))
+        raise RuntimeError("OpenAI API failed to produce a verdict.")
 
     return None
 
 
-def _predict_system(system: str, case: dict, diff_cache: dict) -> tuple[bool | None, str]:
-    """Return (allow_apply: bool | None, raw_verdict: str). None means UNKNOWN/SKIPPED."""
+def _predict_system(
+    system: str,
+    case: dict,
+    diff_cache: dict,
+    llm_cache: dict[str, str] | None = None,
+) -> tuple[bool | None, str, bool]:
+    """Return (allow_apply: bool | None, raw_verdict: str, from_cache: bool)."""
     src = case["source_version"]
     tgt = case["target_version"]
     deps = FIX_DEPENDENCIES.get(case["fix_id"], [])
 
     if system == "B0_always_valid":
-        return True, "VALID"
+        return True, "VALID", False
 
     if system == "B1_same_version":
         ok = src == tgt
-        return ok, "VALID" if ok else "OBSOLETE"
+        return ok, ("VALID" if ok else "OBSOLETE"), False
 
     if system == "B2_major_version":
         ok = _major_version(src) == _major_version(tgt)
-        return ok, "VALID" if ok else "OBSOLETE"
+        return ok, ("VALID" if ok else "OBSOLETE"), False
 
     key = (src, tgt)
     if key not in diff_cache:
@@ -150,33 +292,46 @@ def _predict_system(system: str, case: dict, diff_cache: dict) -> tuple[bool | N
 
     if system == "B3_file_diff":
         if src == tgt:
-            return True, "VALID"
+            return True, "VALID", False
         touched = _dep_files(deps) & set(diff.changed_files)
-        return (False, "OBSOLETE") if touched else (True, "VALID")
+        return (False, "OBSOLETE", False) if touched else (True, "VALID", False)
 
     if system in ("B4_llm_no_diff", "B5_llm_with_diff"):
         if not (os.getenv("GEMINI_API_KEY") or os.getenv("OPENAI_API_KEY")):
-            return None, "SKIPPED"
-        diff_section = (
-            f"\nCode diff ({src} -> {tgt}):\n{_summarize_diff_for_llm(diff)}"
-            if system == "B5_llm_with_diff"
-            else ""
-        )
-        prompt = (
-            "You are judging whether a past incident fix still applies to a target app version.\n"
-            f"Incident: {case['incident_id']}\n"
-            f"Fix: {case['fix_id']}\n"
-            f"Dependencies: {deps}\n"
-            f"Source version: {src}, Target version: {tgt}"
-            f"{diff_section}\n"
-            "Reply with exactly one word: VALID, OBSOLETE, or UNKNOWN."
-        )
-        verdict = _call_llm_verdict(prompt) or "UNKNOWN"
+            return None, "SKIPPED", False
+
+        cache_key = f"{system}::{case['case_id']}"
+        from_cache = False
+        if llm_cache is not None and cache_key in llm_cache:
+            verdict = llm_cache[cache_key]
+            from_cache = True
+        else:
+            diff_section = (
+                f"\nCode diff ({src} -> {tgt}):\n{_summarize_diff_for_llm(diff)}"
+                if system == "B5_llm_with_diff"
+                else ""
+            )
+            prompt = (
+                "You are judging whether a past incident fix still applies to a target app version.\n"
+                f"Incident: {case['incident_id']}\n"
+                f"Fix: {case['fix_id']}\n"
+                f"Dependencies: {deps}\n"
+                f"Source version: {src}, Target version: {tgt}"
+                f"{diff_section}\n"
+                "Reply with exactly one word: VALID, OBSOLETE, or UNKNOWN."
+            )
+            verdict = _call_llm_verdict(prompt)
+            if verdict is None:
+                raise RuntimeError("LLM verdict unexpectedly returned None despite API key being set.")
+            if llm_cache is not None:
+                llm_cache[cache_key] = verdict
+                _save_llm_cache(llm_cache)
+
         if verdict == "VALID":
-            return True, "VALID"
+            return True, "VALID", from_cache
         if verdict == "OBSOLETE":
-            return False, "OBSOLETE"
-        return None, "UNKNOWN"
+            return False, "OBSOLETE", from_cache
+        return None, "UNKNOWN", from_cache
 
     if system == "Ours_ast_gate":
         res = evaluate_fix_compatibility(
@@ -186,11 +341,10 @@ def _predict_system(system: str, case: dict, diff_cache: dict) -> tuple[bool | N
             diff=diff,
         )
         if res.verdict == "VALID":
-            return True, "VALID"
+            return True, "VALID", False
         if res.verdict == "OBSOLETE":
-            return False, "OBSOLETE"
-        # Map NEEDS_REVIEW to UNKNOWN (abstained, human must check)
-        return None, "UNKNOWN"
+            return False, "OBSOLETE", False
+        return None, "UNKNOWN", False
 
     raise ValueError(f"Unknown system: {system}")
 
@@ -233,7 +387,6 @@ def _compute_metrics(records: list[dict]) -> dict:
             "status": "SKIPPED_NO_LLM_KEY",
         }
 
-    # For end-to-end safety metrics, UNKNOWN blocks automatic application (pred_allow_safe = pred_allow is True)
     tp = sum(1 for r in records if (r["pred_allow"] is True) and r["recovered"])
     fp = sum(1 for r in records if (r["pred_allow"] is True) and not r["recovered"])
     tn = sum(1 for r in records if (r["pred_allow"] is not True) and not r["recovered"])
@@ -285,6 +438,7 @@ def run_evaluation() -> tuple[list[dict], list[dict]]:
     split = json.loads(SPLIT_PATH.read_text(encoding="utf-8"))
 
     diff_cache: dict = {}
+    llm_cache = _load_llm_cache()
     summary_rows: list[dict] = []
     prediction_rows: list[dict] = []
 
@@ -292,10 +446,13 @@ def run_evaluation() -> tuple[list[dict], list[dict]]:
         case_ids = split[split_name]
         for system in ALL_SYSTEMS:
             records = []
-            for cid in case_ids:
+            for idx, cid in enumerate(case_ids, start=1):
                 case = cases[cid]
                 recovered = gt[cid]
-                pred_allow, verdict = _predict_system(system, case, diff_cache)
+                pred_allow, verdict, cached = _predict_system(system, case, diff_cache, llm_cache)
+                if system in ("B4_llm_no_diff", "B5_llm_with_diff") and verdict != "SKIPPED":
+                    tag = " (cached)" if cached else ""
+                    print(f"  [{split_name} {system} {idx}/{len(case_ids)}] {cid} -> {verdict}{tag}")
                 records.append({"pred_allow": pred_allow, "recovered": recovered, "verdict": verdict})
                 prediction_rows.append(
                     {
@@ -332,7 +489,7 @@ def run_evaluation() -> tuple[list[dict], list[dict]]:
 if __name__ == "__main__":
     summary, _ = run_evaluation()
     print(
-        f"{'Split':<5} {'System':<18} {'Acc(95% CI)':<20} {'DecAcc':>6} "
+        f"\n{'Split':<5} {'System':<18} {'Acc(95% CI)':<20} {'DecAcc':>6} "
         f"{'Unk%':>6} {'F1':>6} {'Unsafe':>7} {'Block':>6} {'Status'}"
     )
     print("-" * 96)
