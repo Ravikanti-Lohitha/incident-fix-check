@@ -1,7 +1,9 @@
 import json
 
 from backend.src.database import seed_incidents
+from backend.src.evidence import extract_evidence
 from backend.src.gate import evaluate_fix_compatibility
+from backend.src.generator import generate_explanation
 from backend.src.parser import detect_version, mask_sensitive, parse_logs
 from backend.src.retriever import HybridRetriever
 
@@ -32,14 +34,19 @@ def analyze_incident(
     top_k: int = 3,
     mode: str = "hybrid",
 ) -> dict:
-    """Run parse -> version detect -> hybrid retrieval -> version-consistency gate."""
+    """Run parse -> version detect -> evidence -> hybrid retrieval -> gate -> explanation."""
     seed_incidents()
 
     lines = [line for line in raw_logs.splitlines() if line.strip()]
     version_info = detect_version(lines)
     parsed = parse_logs(raw_logs)
+    evidence = extract_evidence(raw_logs).to_dict()
 
-    resolved_target = target_version.strip() if isinstance(target_version, str) and target_version.strip() else version_info.get("version")
+    resolved_target = (
+        target_version.strip()
+        if isinstance(target_version, str) and target_version.strip()
+        else version_info.get("version")
+    )
 
     # Never guess a version if none was detected or multiple versions were found
     if not resolved_target:
@@ -57,6 +64,8 @@ def analyze_incident(
             "query_used": _build_query_from_logs(raw_logs),
             "parsed_line_count": len(lines),
             "parsed_templates": len(parsed.get("templates", [])) if isinstance(parsed, dict) else 0,
+            "evidence": evidence,
+            "explanation": generate_explanation(evidence, [], None),
             "recommendations": [],
         }
 
@@ -88,6 +97,8 @@ def analyze_incident(
             }
         )
 
+    explanation = generate_explanation(evidence, recommendations, resolved_target)
+
     return {
         "status": "ok",
         "detected_version": version_info,
@@ -95,5 +106,7 @@ def analyze_incident(
         "query_used": query,
         "parsed_line_count": len(lines),
         "parsed_templates": len(parsed.get("templates", [])) if isinstance(parsed, dict) else 0,
+        "evidence": evidence,
+        "explanation": explanation,
         "recommendations": recommendations,
     }
