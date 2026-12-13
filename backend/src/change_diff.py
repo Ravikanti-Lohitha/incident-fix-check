@@ -14,6 +14,7 @@ class FileSymbolDiff:
     added_functions: set[str] = field(default_factory=set)
     removed_functions: set[str] = field(default_factory=set)
     modified_functions: set[str] = field(default_factory=set)
+    error: str | None = None
 
 
 @dataclass
@@ -22,6 +23,16 @@ class VersionDiff:
     target_version: str
     changed_files: list[str]
     file_diffs: dict[str, FileSymbolDiff]
+    error: str | None = None
+
+
+def _git_ref_exists(ref: str) -> bool:
+    proc = subprocess.run(
+        ["git", "rev-parse", "--verify", f"{ref}^{{commit}}"],
+        capture_output=True,
+        text=True,
+    )
+    return proc.returncode == 0
 
 
 def _git_changed_files(source_version: str, target_version: str) -> list[str]:
@@ -36,14 +47,14 @@ def _git_changed_files(source_version: str, target_version: str) -> list[str]:
     return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
 
 
-def _git_show_file(version: str, file_path: str) -> str:
+def _git_show_file(version: str, file_path: str) -> str | None:
     proc = subprocess.run(
         ["git", "show", f"{version}:{file_path}"],
         capture_output=True,
         text=True,
     )
     if proc.returncode != 0:
-        return ""
+        return None
     return proc.stdout
 
 
@@ -72,7 +83,34 @@ def _extract_python_symbols(source_code: str) -> tuple[dict[str, str], dict[str,
 
 
 def compute_version_diff(source_version: str, target_version: str) -> VersionDiff:
-    changed_files = _git_changed_files(source_version, target_version)
+    if not _git_ref_exists(source_version):
+        return VersionDiff(
+            source_version=source_version,
+            target_version=target_version,
+            changed_files=[],
+            file_diffs={},
+            error=f"Source Git tag/ref not found: {source_version}",
+        )
+    if not _git_ref_exists(target_version):
+        return VersionDiff(
+            source_version=source_version,
+            target_version=target_version,
+            changed_files=[],
+            file_diffs={},
+            error=f"Target Git tag/ref not found: {target_version}",
+        )
+
+    try:
+        changed_files = _git_changed_files(source_version, target_version)
+    except subprocess.CalledProcessError as exc:
+        return VersionDiff(
+            source_version=source_version,
+            target_version=target_version,
+            changed_files=[],
+            file_diffs={},
+            error=f"git diff failed: {exc.stderr.strip() or exc}",
+        )
+
     file_diffs: dict[str, FileSymbolDiff] = {}
 
     for path in changed_files:
@@ -83,8 +121,22 @@ def compute_version_diff(source_version: str, target_version: str) -> VersionDif
         src_code = _git_show_file(source_version, path)
         tgt_code = _git_show_file(target_version, path)
 
-        src_keys, src_funcs = _extract_python_symbols(src_code)
-        tgt_keys, tgt_funcs = _extract_python_symbols(tgt_code)
+        if src_code is None and tgt_code is None:
+            file_diffs[path] = FileSymbolDiff(
+                file_path=path,
+                error=f"Could not read {path} in either {source_version} or {target_version}",
+            )
+            continue
+
+        try:
+            src_keys, src_funcs = _extract_python_symbols(src_code or "")
+            tgt_keys, tgt_funcs = _extract_python_symbols(tgt_code or "")
+        except SyntaxError as exc:
+            file_diffs[path] = FileSymbolDiff(
+                file_path=path,
+                error=f"AST parse error in {path}: {exc}",
+            )
+            continue
 
         fdiff = FileSymbolDiff(
             file_path=path,
@@ -107,6 +159,8 @@ def compute_version_diff(source_version: str, target_version: str) -> VersionDif
         changed_files=changed_files,
         file_diffs=file_diffs,
     )
+
+
 def _read_py_files_from_zip(zip_bytes: bytes) -> dict[str, str]:
     """Read all .py files from a zip archive, normalizing paths."""
     files: dict[str, str] = {}

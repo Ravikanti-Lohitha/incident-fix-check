@@ -39,7 +39,27 @@ def analyze_incident(
     version_info = detect_version(lines)
     parsed = parse_logs(raw_logs)
 
-    resolved_target = target_version or version_info.get("version") or "v2.0"
+    resolved_target = target_version.strip() if isinstance(target_version, str) and target_version.strip() else version_info.get("version")
+
+    # Never guess a version if none was detected or multiple versions were found
+    if not resolved_target:
+        found = version_info.get("versions_found") or []
+        reason = (
+            f"Multiple app versions detected in logs ({', '.join(found)}). Please select the target version."
+            if len(found) > 1
+            else "No [app=...] version tag found in logs. Please specify the target version."
+        )
+        return {
+            "status": "needs_user_choice",
+            "message": reason,
+            "detected_version": version_info,
+            "target_version": None,
+            "query_used": _build_query_from_logs(raw_logs),
+            "parsed_line_count": len(lines),
+            "parsed_templates": len(parsed.get("templates", [])) if isinstance(parsed, dict) else 0,
+            "recommendations": [],
+        }
+
     query = _build_query_from_logs(raw_logs)
 
     retriever = HybridRetriever()
@@ -69,6 +89,7 @@ def analyze_incident(
         )
 
     return {
+        "status": "ok",
         "detected_version": version_info,
         "target_version": resolved_target,
         "query_used": query,
