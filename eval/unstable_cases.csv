@@ -1,0 +1,3 @@
+case_id,incident_id,target_version,fix_id,outcomes,notes
+CASE-03,INC-002,v2.0,fix_raise_pool_size,"[False, False, True]",err_before=0.25 err_after=0.00; Set POOL_SIZE = 16
+CASE-11,INC-006,v2.0,fix_sqlite_timeout,"[False, False, True]",err_before=0.25 err_after=0.00; Added sqlite3 timeout=10.0 in db.py
