@@ -413,6 +413,28 @@
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.detail || "Analysis failed");
 
+        const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        window.selectVersionAndRun = function(v) {
+          const inp = document.querySelector('input[placeholder*="Auto-detect"]');
+          if (inp) inp.value = v;
+          const btn = Array.from(document.querySelectorAll('button')).find((b) => b.textContent.includes('Analyze'));
+          if (btn) btn.click();
+        };
+
+        if (data.status === 'needs_user_choice') {
+          const found = (data.detected_version && data.detected_version.versions_found) || [];
+          const choices = found.length ? found : ['v1.0', 'v2.0'];
+          const btns = choices.map((v) =>
+            `<button type="button" class="chip-btn" style="margin-right:6px;margin-top:8px;" onclick="selectVersionAndRun('${esc(v)}')">${esc(v)}</button>`
+          ).join('');
+          out.innerHTML = `
+            <div class="warn-banner">
+              <div><strong>Target version required:</strong> ${esc(data.message || 'Please select an app version to run compatibility gating.')}</div>
+              <div>${btns}</div>
+            </div>`;
+          return;
+        }
+
         const recs = data.recommendations || [];
         if (!recs.length) {
           out.innerHTML = '<div class="warn-banner">No matching historical incidents found in the knowledge base.</div>';
@@ -450,6 +472,14 @@
           </div>
         `;
 
+        if (data.explanation) {
+          html += `
+            <div class="res-card">
+              <div class="res-label">Explanation &amp; resolution steps</div>
+              <div style="white-space: pre-line; font-size: 0.92rem; line-height: 1.5;">${esc(data.explanation)}</div>
+            </div>`;
+        }
+
         if (recs.length > 1) {
           html += `<div class="res-label" style="margin-top:14px;">Other candidate fixes</div>`;
           for (const r of recs.slice(1)) {
@@ -466,6 +496,10 @@
         }
 
         out.innerHTML = html;
+        const verInp = document.querySelector('input[placeholder*="Auto-detect"]');
+        if (verInp && !verInp.value && data.target_version) {
+          verInp.placeholder = `Auto-detected: ${data.target_version}`;
+        }
 
         sessionHistory.unshift({
           time: new Date().toLocaleTimeString(),
