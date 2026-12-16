@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from drain3 import TemplateMiner
+from backend.src.log_adapters import parse_log_line
 from drain3.template_miner_config import TemplateMinerConfig
 
 TAXONOMY_PATH = Path(__file__).resolve().parents[2] / "eval" / "root_cause_taxonomy.json"
@@ -137,14 +138,9 @@ def _build_drain_miner() -> TemplateMiner:
 
 
 def _strip_log_header(line: str) -> str:
-    # Remove leading ISO/syslog timestamps and bracketed metadata so Drain3 clusters message bodies cleanly
-    cleaned = re.sub(
-        r"^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:\s*[A-Z]{2,4})?\s*",
-        "",
-        line.strip(),
-    )
-    cleaned = re.sub(r"^\[[^\]]+\]\s*", "", cleaned)
-    return cleaned or line.strip()
+    # Delegate header stripping to the multi-software log adapter (PostgreSQL, MySQL, demo_app, generic)
+    parsed = parse_log_line(line)
+    return parsed.message or line.strip()
 
 
 def analyze_windows_with_drain3(raw_logs: str) -> dict[str, Any]:
