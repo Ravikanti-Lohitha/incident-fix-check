@@ -1,0 +1,60 @@
+{
+  "test_n18": {
+    "n": 18,
+    "top1_acc": 0.6111,
+    "top1_ci95": [
+      0.3889,
+      0.8333
+    ],
+    "mrr": 0.713,
+    "leave_scenario_out_top1_acc": 0.6111,
+    "abstention_rate": 0.1667,
+    "answered_count": 15,
+    "selective_acc_when_answered": 0.6667,
+    "calibration": {
+      "high_conf_ge_0.70": {
+        "n": 8,
+        "acc": 1.0
+      },
+      "mod_conf_0.50_0.69": {
+        "n": 7,
+        "acc": 0.2857
+      },
+      "abstained_lt_0.50": {
+        "n": 3,
+        "true_unknown_rate": 0.3333
+      }
+    },
+    "median_latency_ms": 4.39,
+    "p95_latency_ms": 45.72
+  },
+  "all_n30": {
+    "n": 30,
+    "top1_acc": 0.7,
+    "top1_ci95": [
+      0.5333,
+      0.8667
+    ],
+    "mrr": 0.7722,
+    "leave_scenario_out_top1_acc": 0.7,
+    "abstention_rate": 0.2,
+    "answered_count": 24,
+    "selective_acc_when_answered": 0.7917,
+    "calibration": {
+      "high_conf_ge_0.70": {
+        "n": 15,
+        "acc": 1.0
+      },
+      "mod_conf_0.50_0.69": {
+        "n": 9,
+        "acc": 0.4444
+      },
+      "abstained_lt_0.50": {
+        "n": 6,
+        "true_unknown_rate": 0.3333
+      }
+    },
+    "median_latency_ms": 4.18,
+    "p95_latency_ms": 43.14
+  }
+}
