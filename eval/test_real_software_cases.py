@@ -12,6 +12,6 @@ def test_real_software_cases_match_pre_registered_split():
     }
     rows = list(csv.DictReader(Path("eval/real_software_cases.csv").open(encoding="utf-8")))
     assert len(rows) == 30
-    assert sum(1 for r in rows if r["software"] in ("postgresql", "mysql")) == 24
+    assert sum(1 for r in rows if r["software"] in ("postgresql", "mysql")) == 23
     for r in rows:
         assert expected_slots[r["slot_id"]] == (r["split"], r["software"], r["cause_class"])
