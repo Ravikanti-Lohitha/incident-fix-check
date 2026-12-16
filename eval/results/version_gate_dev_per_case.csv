@@ -1,0 +1,12 @@
+slot_id,split,software,versions,dependency,ground_truth_recovered,gate_method,B0_no_gate_verdict,B_same_version_only_verdict,Ours_unified_gate_verdict
+RC-01,dev,postgresql,pg-14->pg-14,db_option:max_connections@postgresql,True,db_option_catalog,VALID,VALID,VALID
+RC-02,dev,postgresql,pg-14->pg-14,db_option:statement_timeout@postgresql,True,db_option_catalog,VALID,VALID,VALID
+RC-03,dev,postgresql,pg-14->pg-14,db_option:archive_mode@postgresql,True,db_option_catalog,VALID,VALID,VALID
+RC-04,dev,postgresql,pg-14->pg-14,db_option:password_encryption@postgresql,True,db_option_catalog,VALID,VALID,VALID
+RC-05,dev,mysql,mysql-8.0->mysql-8.0,db_option:innodb_deadlock_detect@mysql,True,db_option_catalog,VALID,VALID,VALID
+RC-06,dev,mysql,mysql-5.7->mysql-8.0,db_option:query_cache_size@mysql,False,db_option_catalog,VALID,OBSOLETE,OBSOLETE
+RC-07,dev,mysql,mysql-8.0->mysql-8.0,db_option:sql_mode@mysql,True,db_option_catalog,VALID,VALID,VALID
+RC-09,dev,demo_app,v2.0->v2.0,config_key:MAX_POOL_CAP@demo_app/app/config.py,True,ast_symbol_diff,VALID,VALID,VALID
+RC-10,dev,demo_app,v2.0->v2.0,config_key:LOG_FILE@demo_app/app/config.py,True,ast_symbol_diff,VALID,VALID,VALID
+RC-11,dev,demo_app,v1.0->v1.0,config_key:DB_TIMEOUT@demo_app/app/config.py,False,ast_symbol_diff,VALID,VALID,VALID
+RC-12,dev,demo_app,v1.0->v1.0,route:/pay@demo_app/app/main.py,True,ast_symbol_diff,VALID,VALID,VALID

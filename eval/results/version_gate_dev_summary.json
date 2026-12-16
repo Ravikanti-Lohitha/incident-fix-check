@@ -1,0 +1,55 @@
+{
+  "split": "dev",
+  "n_cases": 11,
+  "valid_fixes": 9,
+  "invalid_fixes": 2,
+  "methods": {
+    "B0_no_gate": {
+      "accuracy": 0.8182,
+      "correct": 9,
+      "unsafe_apply_count": 2,
+      "unsafe_apply_rate": 1.0,
+      "false_block_count": 0,
+      "false_block_rate": 0.0,
+      "mcnemar_p_vs_ours": 1.0
+    },
+    "B_same_version_only": {
+      "accuracy": 0.9091,
+      "correct": 10,
+      "unsafe_apply_count": 1,
+      "unsafe_apply_rate": 0.5,
+      "false_block_count": 0,
+      "false_block_rate": 0.0,
+      "mcnemar_p_vs_ours": 1.0
+    },
+    "Ours_unified_gate": {
+      "accuracy": 0.9091,
+      "correct": 10,
+      "unsafe_apply_count": 1,
+      "unsafe_apply_rate": 0.5,
+      "false_block_count": 0,
+      "false_block_rate": 0.0,
+      "mcnemar_p_vs_ours": null
+    }
+  },
+  "by_software": {
+    "postgresql": {
+      "n_cases": 4,
+      "B0_no_gate": 1.0,
+      "B_same_version_only": 1.0,
+      "Ours_unified_gate": 1.0
+    },
+    "mysql": {
+      "n_cases": 3,
+      "B0_no_gate": 0.6667,
+      "B_same_version_only": 1.0,
+      "Ours_unified_gate": 1.0
+    },
+    "demo_app": {
+      "n_cases": 4,
+      "B0_no_gate": 0.75,
+      "B_same_version_only": 0.75,
+      "Ours_unified_gate": 0.75
+    }
+  }
+}
