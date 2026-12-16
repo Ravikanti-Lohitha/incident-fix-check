@@ -1,0 +1,380 @@
+from __future__ import annotations
+
+import json
+import re
+from collections import Counter
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any
+
+from drain3 import TemplateMiner
+from drain3.template_miner_config import TemplateMinerConfig
+
+TAXONOMY_PATH = Path(__file__).resolve().parents[2] / "eval" / "root_cause_taxonomy.json"
+
+CLASS_DISPLAY_NAMES: dict[str, str] = {
+    "pool_exhaustion": "Connection / Worker Pool Exhaustion",
+    "timeout": "Query / Connection Timeout",
+    "missing_file": "Missing File or Directory",
+    "db_lock": "Database Lock / Contention",
+    "invalid_input": "Invalid Parameter / Value",
+    "missing_field": "Schema / Missing Required Field",
+    "permission_or_auth": "Permission / Authentication Failure",
+    "unknown": "Unknown / Insufficient Evidence",
+}
+
+_ERROR_MARKER_RE = re.compile(
+    r"\b(ERROR|FATAL|PANIC|CRITICAL|EXCEPTION|TRACEBACK|500|503)\b",
+    re.IGNORECASE,
+)
+
+_CLASS_PATTERNS: dict[str, list[re.Pattern[str]]] = {
+    "pool_exhaustion": [
+        re.compile(r"pool[_\s-]?(size|cap|exhaust|saturat|full)|in_use=\d+\s+of\s+pool_size=\d+|too many clients|remaining connection slots|max_connections|too many connections", re.IGNORECASE),
+    ],
+    "timeout": [
+        re.compile(r"timed?\s*out|timeout|statement timeout|canceling statement due to|lock wait timeout|deadline exceeded|connect_timeout", re.IGNORECASE),
+    ],
+    "missing_file": [
+        re.compile(r"filenotfounderror|no such file or directory|cannot open file|does not exist|enoent|missing.*(file|directory|dir|socket)", re.IGNORECASE),
+    ],
+    "db_lock": [
+        re.compile(r"database is locked|deadlock detected|could not obtain lock|lock wait timeout|operationalerror.*lock|row lock", re.IGNORECASE),
+    ],
+    "invalid_input": [
+        re.compile(r"invalid payment amount|amount must be positive|invalid value for parameter|out of range|syntax error at or near|incorrect .* value|rejected .* amount", re.IGNORECASE),
+    ],
+    "missing_field": [
+        re.compile(r"422|unprocessable entity|field required|missing required|doesn't have a default value|null value in column|not-null constraint|unrecognized configuration parameter", re.IGNORECASE),
+    ],
+    "permission_or_auth": [
+        re.compile(r"permission denied|access denied|authentication failed|password authentication|not authorized|eacces|eperm|insufficient privilege", re.IGNORECASE),
+    ],
+}
+
+
+@dataclass
+class CauseCandidate:
+    cause_class: str
+    display_name: str
+    confidence: float
+    evidence_for: list[str] = field(default_factory=list)
+    evidence_against: list[str] = field(default_factory=list)
+    matched_templates: list[str] = field(default_factory=list)
+    matched_incidents: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class RootCauseAnalysis:
+    top_cause_class: str
+    top_confidence: float
+    abstained: bool
+    healthy_window_lines: int
+    error_window_lines: int
+    surging_templates: list[dict[str, Any]] = field(default_factory=list)
+    ranked_candidates: list[CauseCandidate] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "top_cause_class": self.top_cause_class,
+            "top_confidence": self.top_confidence,
+            "abstained": self.abstained,
+            "healthy_window_lines": self.healthy_window_lines,
+            "error_window_lines": self.error_window_lines,
+            "surging_templates": self.surging_templates,
+            "ranked_candidates": [c.to_dict() for c in self.ranked_candidates],
+        }
+
+
+def load_valid_classes() -> set[str]:
+    if TAXONOMY_PATH.exists():
+        data = json.loads(TAXONOMY_PATH.read_text(encoding="utf-8"))
+        return {c["id"] for c in data.get("classes", [])}
+    return set(CLASS_DISPLAY_NAMES.keys())
+
+
+def infer_cause_class(text: str) -> str:
+    """Map an incident description or log snippet to one of the 8 taxonomy classes."""
+    if not text or not text.strip():
+        return "unknown"
+    lower = text.lower()
+    # Explicit priority checks for overlapping phrases
+    if "database is locked" in lower or "deadlock" in lower or "write contention" in lower:
+        return "db_lock"
+    if "pool" in lower and any(k in lower for k in ("exhaust", "saturat", "too small", "cap", "too many clients", "max_connections")):
+        return "pool_exhaustion"
+    if "no such file" in lower or "filenotfound" in lower or ("directory" in lower and "missing" in lower):
+        return "missing_file"
+    if "422" in lower or "required field" in lower or "schema" in lower or "default currency" in lower:
+        return "missing_field"
+    if "invalid" in lower and "amount" in lower:
+        return "invalid_input"
+    if any(k in lower for k in ("permission denied", "access denied", "authentication failed")):
+        return "permission_or_auth"
+    if "timed out" in lower or "timeout" in lower or "slow database queries" in lower:
+        return "timeout"
+
+    best_cls = "unknown"
+    best_hits = 0
+    for cls_id, patterns in _CLASS_PATTERNS.items():
+        hits = sum(1 for p in patterns if p.search(text))
+        if hits > best_hits:
+            best_hits = hits
+            best_cls = cls_id
+    return best_cls
+
+
+def _build_drain_miner() -> TemplateMiner:
+    cfg = TemplateMinerConfig()
+    cfg.drain_sim_th = 0.4
+    cfg.drain_depth = 4
+    cfg.drain_max_children = 100
+    cfg.drain_extra_delimiters = ["=", ":", "[", "]", "(", ")"]
+    return TemplateMiner(persistence_handler=None, config=cfg)
+
+
+def _strip_log_header(line: str) -> str:
+    # Remove leading ISO/syslog timestamps and bracketed metadata so Drain3 clusters message bodies cleanly
+    cleaned = re.sub(
+        r"^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:\s*[A-Z]{2,4})?\s*",
+        "",
+        line.strip(),
+    )
+    cleaned = re.sub(r"^\[[^\]]+\]\s*", "", cleaned)
+    return cleaned or line.strip()
+
+
+def analyze_windows_with_drain3(raw_logs: str) -> dict[str, Any]:
+    """Split logs into healthy vs. error windows and compute Drain3 template frequency lift."""
+    lines = [ln.strip() for ln in raw_logs.splitlines() if ln.strip()]
+    if not lines:
+        return {"healthy_lines": [], "error_lines": [], "surging_templates": []}
+
+    first_err_idx: int | None = None
+    for idx, ln in enumerate(lines):
+        if _ERROR_MARKER_RE.search(ln) or any(
+            p.search(ln) for pats in _CLASS_PATTERNS.values() for p in pats
+        ):
+            first_err_idx = idx
+            break
+
+    if first_err_idx is None:
+        healthy_lines = lines
+        error_lines: list[str] = []
+    elif first_err_idx == 0:
+        # Single-window fault snippet: separate non-fault lines from fault lines
+        healthy_lines = [
+            ln for ln in lines
+            if not _ERROR_MARKER_RE.search(ln)
+            and not any(p.search(ln) for pats in _CLASS_PATTERNS.values() for p in pats)
+        ]
+        error_lines = [ln for ln in lines if ln not in healthy_lines]
+    else:
+        healthy_lines = lines[:first_err_idx]
+        error_lines = lines[first_err_idx:]
+
+    miner = _build_drain_miner()
+    healthy_counts: Counter[str] = Counter()
+    error_counts: Counter[str] = Counter()
+
+    for ln in healthy_lines:
+        res = miner.add_log_message(_strip_log_header(ln))
+        healthy_counts[res["template_mined"]] += 1
+
+    for ln in error_lines:
+        res = miner.add_log_message(_strip_log_header(ln))
+        error_counts[res["template_mined"]] += 1
+
+    h_total = max(1, len(healthy_lines))
+    e_total = max(1, len(error_lines))
+    surging: list[dict[str, Any]] = []
+    for tmpl, e_cnt in error_counts.items():
+        h_cnt = healthy_counts.get(tmpl, 0)
+        e_rate = e_cnt / e_total
+        h_rate = (h_cnt / h_total) if healthy_lines else 0.0
+        lift = round(e_rate - h_rate, 4)
+        surging.append(
+            {
+                "template": tmpl,
+                "error_count": e_cnt,
+                "healthy_count": h_cnt,
+                "lift": lift,
+                "inferred_class": infer_cause_class(tmpl),
+            }
+        )
+    surging.sort(key=lambda x: (x["lift"], x["error_count"]), reverse=True)
+    return {
+        "healthy_lines": healthy_lines,
+        "error_lines": error_lines,
+        "surging_templates": surging,
+    }
+
+
+def _query_similar_incidents(query_text: str, retriever: Any | None, top_k: int = 3) -> list[dict[str, Any]]:
+    if not query_text.strip():
+        return []
+    try:
+        if retriever is None:
+            from backend.src.retriever import HybridRetriever
+            retriever = HybridRetriever()
+        search_fn = getattr(retriever, "search", None) or getattr(retriever, "retrieve", None)
+        if search_fn is None:
+            return []
+        try:
+            raw_hits = search_fn(query_text, top_k=top_k, mode="hybrid")
+        except TypeError:
+            raw_hits = search_fn(query_text, top_k=top_k)
+        results: list[dict[str, Any]] = []
+        for item in raw_hits or []:
+            if isinstance(item, dict):
+                results.append(item)
+            elif hasattr(item, "__dict__"):
+                results.append(dict(item.__dict__))
+        return results[:top_k]
+    except Exception:
+        return []
+
+
+def rank_root_causes(
+    raw_logs: str,
+    retriever: Any | None = None,
+    abstain_threshold: float = 0.50,
+) -> RootCauseAnalysis:
+    """Rank root-cause classes using Drain3 templates, window lift, retrieval, and rule cues."""
+    win = analyze_windows_with_drain3(raw_logs)
+    healthy_lines = win["healthy_lines"]
+    error_lines = win["error_lines"]
+    surging = win["surging_templates"]
+
+    if not error_lines:
+        unk = CauseCandidate(
+            cause_class="unknown",
+            display_name=CLASS_DISPLAY_NAMES["unknown"],
+            confidence=0.25,
+            evidence_for=[f"Inspected {len(healthy_lines)} log line(s); no error or fault window detected"],
+            evidence_against=["No error severity markers or fault templates surged"],
+        )
+        return RootCauseAnalysis(
+            top_cause_class="unknown",
+            top_confidence=0.25,
+            abstained=True,
+            healthy_window_lines=len(healthy_lines),
+            error_window_lines=0,
+            surging_templates=[],
+            ranked_candidates=[unk],
+        )
+
+    valid_classes = [c for c in load_valid_classes() if c != "unknown"]
+    scores: dict[str, float] = {c: 0.0 for c in valid_classes}
+    ev_for: dict[str, list[str]] = {c: [] for c in valid_classes}
+    ev_against: dict[str, list[str]] = {c: [] for c in valid_classes}
+    tmpl_hits: dict[str, list[str]] = {c: [] for c in valid_classes}
+    inc_hits: dict[str, list[str]] = {c: [] for c in valid_classes}
+
+    # Signal 1: Drain3 template frequency lift between error and healthy windows
+    for item in surging:
+        cls_id = item["inferred_class"]
+        if cls_id in scores and item["lift"] > 0:
+            scores[cls_id] += 0.35 * min(1.0, item["lift"] + 0.25)
+            tmpl_hits[cls_id].append(item["template"])
+            ev_for[cls_id].append(
+                f"Template surged in error window ({item['error_count']} vs {item['healthy_count']} healthy): {item['template']}"
+            )
+
+    # Signal 2: Similar-incident retrieval on top error templates + representative error lines
+    query_parts = [s["template"] for s in surging[:2]] + error_lines[:2]
+    hits = _query_similar_incidents(" ".join(query_parts), retriever=retriever, top_k=3)
+    for rank_idx, hit in enumerate(hits):
+        inc_id = str(hit.get("incident_id", f"HIT-{rank_idx+1}"))
+        explicit_cls = str(hit.get("cause_class", "")).strip()
+        inferred = explicit_cls if explicit_cls in scores else infer_cause_class(
+            f"{hit.get('root_cause', '')} {hit.get('symptom', '')}"
+        )
+        sim_score = float(hit.get("score", hit.get("hybrid_score", 0.5)))
+        if inferred in scores and sim_score > 0.15:
+            weight = (0.30 / (rank_idx + 1)) * min(1.0, max(0.3, sim_score))
+            scores[inferred] += weight
+            if inc_id not in inc_hits[inferred]:
+                inc_hits[inferred].append(inc_id)
+                ev_for[inferred].append(
+                    f"Similar past incident {inc_id} matched (score={sim_score:.2f}): {hit.get('root_cause', '')[:80]}"
+                )
+
+    # Signal 3: General multi-software rule cues across error lines
+    error_blob = "
+".join(error_lines)
+    for cls_id, patterns in _CLASS_PATTERNS.items():
+        matched_cnt = sum(1 for p in patterns if p.search(error_blob))
+        if matched_cnt > 0:
+            scores[cls_id] += 0.35
+            ev_for[cls_id].append(f"Matched {matched_cnt} fault signature pattern(s) in error window")
+
+    # Add counter-evidence when healthy traffic still succeeded during the error window
+    healthy_in_err = sum(
+        1 for ln in error_lines
+        if any(tok in ln.upper() for tok in (" 200 ", "SUCCESS", "COMMITTED", "CHECKPOINT COMPLETE"))
+    )
+
+    candidates: list[CauseCandidate] = []
+    for cls_id in valid_classes:
+        raw_sc = scores[cls_id]
+        if raw_sc <= 0.0:
+            continue
+        conf = round(min(0.95, raw_sc), 2)
+        against = list(ev_against[cls_id])
+        if healthy_in_err > 0:
+            against.append(f"{healthy_in_err} successful operation(s) also logged during error window")
+        if not inc_hits[cls_id]:
+            against.append("No matching historical incident in knowledge base")
+        candidates.append(
+            CauseCandidate(
+                cause_class=cls_id,
+                display_name=CLASS_DISPLAY_NAMES[cls_id],
+                confidence=conf,
+                evidence_for=ev_for[cls_id],
+                evidence_against=against,
+                matched_templates=tmpl_hits[cls_id],
+                matched_incidents=inc_hits[cls_id],
+            )
+        )
+
+    candidates.sort(key=lambda c: c.confidence, reverse=True)
+
+    # Signal 4: Abstain with low-confidence 'unknown' when evidence is absent or below threshold
+    if not candidates or candidates[0].confidence < abstain_threshold:
+        best_conf = candidates[0].confidence if candidates else 0.0
+        unk_conf = round(max(0.20, min(0.45, 0.45 - best_conf * 0.2)), 2)
+        unk = CauseCandidate(
+            cause_class="unknown",
+            display_name=CLASS_DISPLAY_NAMES["unknown"],
+            confidence=unk_conf,
+            evidence_for=[
+                f"Analyzed {len(error_lines)} error line(s) across {len(surging)} Drain3 template(s)",
+                "Top candidate confidence fell below abstention threshold",
+            ],
+            evidence_against=["Insufficient or ambiguous fault evidence; human inspection recommended"],
+            matched_templates=[s["template"] for s in surging[:2]],
+        )
+        ranked = [unk] + candidates
+        return RootCauseAnalysis(
+            top_cause_class="unknown",
+            top_confidence=unk_conf,
+            abstained=True,
+            healthy_window_lines=len(healthy_lines),
+            error_window_lines=len(error_lines),
+            surging_templates=surging[:5],
+            ranked_candidates=ranked,
+        )
+
+    return RootCauseAnalysis(
+        top_cause_class=candidates[0].cause_class,
+        top_confidence=candidates[0].confidence,
+        abstained=False,
+        healthy_window_lines=len(healthy_lines),
+        error_window_lines=len(error_lines),
+        surging_templates=surging[:5],
+        ranked_candidates=candidates,
+    )
