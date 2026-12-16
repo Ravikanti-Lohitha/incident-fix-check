@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-from backend.src.change_diff import VersionDiff, compute_version_diff
+from backend.src.change_diff import VersionDiff, compute_version_diff, find_missing_target_symbols
 
 
 @dataclass
@@ -25,7 +25,15 @@ def evaluate_fix_compatibility(
     target_version: str,
     fix_dependencies: list[str],
     diff: VersionDiff | None = None,
+    verify_target_symbols: bool = False,
 ) -> GateResult:
+    if verify_target_symbols and fix_dependencies:
+        missing, err = find_missing_target_symbols(target_version, fix_dependencies)
+        if err:
+            return GateResult(verdict="NEEDS_REVIEW", reason=err, source_version=source_version, target_version=target_version, checked_dependencies=list(fix_dependencies))
+        if missing:
+            return GateResult(verdict="OBSOLETE", reason="; ".join(missing), source_version=source_version, target_version=target_version, checked_dependencies=list(fix_dependencies), triggered_changes=missing)
+
     if source_version == target_version:
         return GateResult(
             verdict="VALID",

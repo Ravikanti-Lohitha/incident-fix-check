@@ -247,6 +247,45 @@ def compute_zip_diff(
     )
 
 
+def find_missing_target_symbols(target_version: str, fix_dependencies: list[str]) -> tuple[list[str], str | None]:
+    """Check whether declared dependencies exist in target_version (post-error-analysis check)."""
+    if target_version in ("uploaded-old", "uploaded-new"):
+        return [], None
+    if not _git_ref_exists(target_version):
+        return [], f"Target Git tag/ref not found: {target_version}"
+
+    cache: dict[str, tuple[dict, dict, dict, dict] | None] = {}
+    missing: list[str] = []
+    for dep in fix_dependencies:
+        kind_and_sym, _, file_path = dep.partition("@")
+        kind, _, symbol = kind_and_sym.partition(":")
+        kind, symbol, file_path = kind.strip(), symbol.strip(), file_path.strip()
+        if not file_path or not symbol:
+            continue
+        if file_path not in cache:
+            code = _git_show_file(target_version, file_path)
+            if code is None:
+                cache[file_path] = None
+            else:
+                k, f = _extract_python_symbols(code)
+                c, r = _extract_classes_and_routes(code)
+                cache[file_path] = (k, f, c, r)
+        parsed = cache[file_path]
+        if parsed is None:
+            missing.append(f"File '{file_path}' does not exist in {target_version}")
+            continue
+        keys, funcs, classes, routes = parsed
+        exists = (
+            (kind == "config_key" and symbol in keys)
+            or (kind == "function" and symbol in funcs)
+            or (kind == "class" and symbol in classes)
+            or (kind == "route" and symbol in routes)
+        )
+        if not exists:
+            missing.append(f"{kind} '{symbol}' does not exist in {file_path} at {target_version}")
+    return missing, None
+
+
 if __name__ == "__main__":
     diff = compute_version_diff("v1.0", "v2.0")
     print(f"Diff {diff.source_version} -> {diff.target_version}:")
