@@ -1,0 +1,159 @@
+{
+  "protocol_date": "2026-12-16",
+  "frozen_v1_tag": "v1-pilot",
+  "note": "Pre-registered stratified dev (n=12) and sealed test (n=18) slots across PostgreSQL, MySQL, and demo_app before log collection or rule tuning.",
+  "dev": [
+    {
+      "slot_id": "RC-01",
+      "software": "postgresql",
+      "cause_class": "pool_exhaustion"
+    },
+    {
+      "slot_id": "RC-02",
+      "software": "postgresql",
+      "cause_class": "timeout"
+    },
+    {
+      "slot_id": "RC-03",
+      "software": "postgresql",
+      "cause_class": "missing_file"
+    },
+    {
+      "slot_id": "RC-04",
+      "software": "postgresql",
+      "cause_class": "permission_or_auth"
+    },
+    {
+      "slot_id": "RC-05",
+      "software": "mysql",
+      "cause_class": "db_lock"
+    },
+    {
+      "slot_id": "RC-06",
+      "software": "mysql",
+      "cause_class": "invalid_input"
+    },
+    {
+      "slot_id": "RC-07",
+      "software": "mysql",
+      "cause_class": "missing_field"
+    },
+    {
+      "slot_id": "RC-08",
+      "software": "mysql",
+      "cause_class": "unknown"
+    },
+    {
+      "slot_id": "RC-09",
+      "software": "demo_app",
+      "cause_class": "pool_exhaustion"
+    },
+    {
+      "slot_id": "RC-10",
+      "software": "demo_app",
+      "cause_class": "missing_file"
+    },
+    {
+      "slot_id": "RC-11",
+      "software": "demo_app",
+      "cause_class": "db_lock"
+    },
+    {
+      "slot_id": "RC-12",
+      "software": "demo_app",
+      "cause_class": "invalid_input"
+    }
+  ],
+  "test": [
+    {
+      "slot_id": "RC-13",
+      "software": "postgresql",
+      "cause_class": "pool_exhaustion"
+    },
+    {
+      "slot_id": "RC-14",
+      "software": "postgresql",
+      "cause_class": "timeout"
+    },
+    {
+      "slot_id": "RC-15",
+      "software": "postgresql",
+      "cause_class": "missing_file"
+    },
+    {
+      "slot_id": "RC-16",
+      "software": "postgresql",
+      "cause_class": "db_lock"
+    },
+    {
+      "slot_id": "RC-17",
+      "software": "postgresql",
+      "cause_class": "invalid_input"
+    },
+    {
+      "slot_id": "RC-18",
+      "software": "postgresql",
+      "cause_class": "permission_or_auth"
+    },
+    {
+      "slot_id": "RC-19",
+      "software": "postgresql",
+      "cause_class": "unknown"
+    },
+    {
+      "slot_id": "RC-20",
+      "software": "mysql",
+      "cause_class": "pool_exhaustion"
+    },
+    {
+      "slot_id": "RC-21",
+      "software": "mysql",
+      "cause_class": "timeout"
+    },
+    {
+      "slot_id": "RC-22",
+      "software": "mysql",
+      "cause_class": "missing_file"
+    },
+    {
+      "slot_id": "RC-23",
+      "software": "mysql",
+      "cause_class": "db_lock"
+    },
+    {
+      "slot_id": "RC-24",
+      "software": "mysql",
+      "cause_class": "invalid_input"
+    },
+    {
+      "slot_id": "RC-25",
+      "software": "mysql",
+      "cause_class": "missing_field"
+    },
+    {
+      "slot_id": "RC-26",
+      "software": "mysql",
+      "cause_class": "permission_or_auth"
+    },
+    {
+      "slot_id": "RC-27",
+      "software": "mysql",
+      "cause_class": "unknown"
+    },
+    {
+      "slot_id": "RC-28",
+      "software": "demo_app",
+      "cause_class": "timeout"
+    },
+    {
+      "slot_id": "RC-29",
+      "software": "demo_app",
+      "cause_class": "missing_field"
+    },
+    {
+      "slot_id": "RC-30",
+      "software": "demo_app",
+      "cause_class": "unknown"
+    }
+  ]
+}

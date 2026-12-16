@@ -1,0 +1,86 @@
+{
+  "version": "v2.0-pre-registered",
+  "frozen_v1_tag": "v1-pilot",
+  "classes": [
+    {
+      "id": "pool_exhaustion",
+      "name": "Connection / Worker Pool Exhaustion",
+      "description": "Active connections or workers saturated at configured pool limit under concurrent load."
+    },
+    {
+      "id": "timeout",
+      "name": "Query / Connection Timeout",
+      "description": "Database query, connection handshake, or upstream call exceeded timeout threshold."
+    },
+    {
+      "id": "missing_file",
+      "name": "Missing File or Directory",
+      "description": "Required data file, log path, socket, or startup directory does not exist."
+    },
+    {
+      "id": "db_lock",
+      "name": "Database Lock / Contention",
+      "description": "Database locked, deadlock detected, or lock wait timeout exceeded under write contention."
+    },
+    {
+      "id": "invalid_input",
+      "name": "Invalid Parameter / Value",
+      "description": "Rejected client argument, out-of-range configuration value, or domain validation failure."
+    },
+    {
+      "id": "missing_field",
+      "name": "Schema / Missing Required Field",
+      "description": "Request payload or configuration missing a required field or schema key."
+    },
+    {
+      "id": "permission_or_auth",
+      "name": "Permission / Authentication Failure",
+      "description": "Access denied, authentication failed, or insufficient OS/database privilege."
+    },
+    {
+      "id": "unknown",
+      "name": "Unknown / Insufficient Evidence",
+      "description": "Abstention verdict returned with low confidence when log evidence is insufficient or out of scope."
+    }
+  ],
+  "supported_software": {
+    "demo_app": {
+      "log_support": true,
+      "version_check_method": "ast_symbol_diff",
+      "version_inputs": [
+        "git_tags",
+        "uploaded_zip_pair"
+      ],
+      "dependency_types": [
+        "config_key",
+        "function",
+        "class",
+        "route"
+      ]
+    },
+    "postgresql": {
+      "log_support": true,
+      "version_check_method": "cli_option_catalog",
+      "version_inputs": [
+        "postgres --describe-config"
+      ],
+      "dependency_types": [
+        "db_option"
+      ]
+    },
+    "mysql": {
+      "log_support": true,
+      "version_check_method": "cli_option_catalog",
+      "version_inputs": [
+        "mysqld --verbose --help"
+      ],
+      "dependency_types": [
+        "db_option"
+      ]
+    }
+  },
+  "unsupported_behavior": {
+    "other_software": "cannot compare",
+    "unobserved_runtime_changes": "needs review (behavior changes, library upgrades, and data/schema migrations cannot be verified statically)"
+  }
+}
