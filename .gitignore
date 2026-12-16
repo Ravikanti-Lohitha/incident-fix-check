@@ -12,3 +12,7 @@ kb/incidents.db
 sample_logs/
 !backend/data/
 !backend/data/incidents_v2_extra.json
+!backend/data/db_options/
+!backend/data/db_options/*.txt
+!eval/real_software_logs/
+!eval/real_software_logs/*.log
