@@ -39,7 +39,7 @@ _CLASS_PATTERNS: dict[str, list[re.Pattern[str]]] = {
         re.compile(r"filenotfounderror|no such file or directory|cannot open file|does not exist|enoent|missing.*(file|directory|dir|socket)", re.IGNORECASE),
     ],
     "db_lock": [
-        re.compile(r"database is locked|deadlock detected|could not obtain lock|lock wait timeout|operationalerror.*lock|row lock", re.IGNORECASE),
+        re.compile(r"database is locked|\bdeadlock\b|could not obtain lock|lock wait timeout|operationalerror.*lock|row lock", re.IGNORECASE),
     ],
     "invalid_input": [
         re.compile(r"invalid payment amount|amount must be positive|invalid value for parameter|out of range|syntax error at or near|incorrect .* value|rejected .* amount", re.IGNORECASE),
@@ -104,7 +104,7 @@ def infer_cause_class(text: str) -> str:
     # Explicit priority checks for overlapping phrases
     if "database is locked" in lower or "deadlock" in lower or "write contention" in lower:
         return "db_lock"
-    if "pool" in lower and any(k in lower for k in ("exhaust", "saturat", "too small", "cap", "too many clients", "max_connections")):
+    if ("pool" in lower and any(k in lower for k in ("exhaust", "saturat", "too small", "cap", "pool_size", "too many clients", "max_connections"))) or "remaining connection slots" in lower:
         return "pool_exhaustion"
     if "no such file" in lower or "filenotfound" in lower or ("directory" in lower and "missing" in lower):
         return "missing_file"
