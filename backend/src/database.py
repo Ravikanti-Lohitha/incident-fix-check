@@ -159,14 +159,17 @@ def seed_v2_extra_incidents(db_path_override=None) -> int:
                     row_map[col] = item["symptom"]
                 elif col == "root_cause":
                     row_map[col] = item["root_cause"]
-                elif col in ("fix_summary", "fix", "resolution"):
+                elif col in ("fix_text", "fix_summary", "fix", "resolution"):
                     row_map[col] = item["fix_summary"]
-                elif col in ("fix_steps", "steps"):
+                elif col in ("fix_steps", "steps", "resolution_steps"):
                     row_map[col] = item["fix_steps"]
-                elif col in ("dependencies", "fix_dependencies"):
+                elif col in ("dependencies", "fix_dependencies", "deps"):
                     row_map[col] = _json.dumps(item["dependencies"])
                 elif col in ("created_at", "timestamp"):
                     row_map[col] = "2026-12-16T00:00:00Z"
+            for _, col, _, notnull, dflt, _ in cols_info:
+                if notnull and dflt is None and col not in row_map:
+                    row_map[col] = ""
             col_names = list(row_map.keys())
             placeholders = ", ".join("?" for _ in col_names)
             conn.execute(

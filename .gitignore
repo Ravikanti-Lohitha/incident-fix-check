@@ -10,3 +10,5 @@ results/*.tmp
 .vscode/
 kb/incidents.db
 sample_logs/
+!backend/data/
+!backend/data/incidents_v2_extra.json

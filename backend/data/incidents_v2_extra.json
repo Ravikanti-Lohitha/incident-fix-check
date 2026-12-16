@@ -1,0 +1,224 @@
+[
+  {
+    "incident_id": "INC-012",
+    "software": "postgresql",
+    "app_version": "pg-14",
+    "cause_class": "pool_exhaustion",
+    "symptom": "FATAL: remaining connection slots are reserved for roles with the SUPERUSER attribute (max_connections=100)",
+    "root_cause": "PostgreSQL connection pool exhausted under concurrent client spikes",
+    "fix_summary": "Increase max_connections in postgresql.conf and configure PgBouncer transaction pooling",
+    "fix_steps": "1. Raise max_connections from 100 to 250 in postgresql.conf. 2. Reload PostgreSQL configuration.",
+    "dependencies": [
+      "db_option:max_connections@postgresql"
+    ]
+  },
+  {
+    "incident_id": "INC-013",
+    "software": "mysql",
+    "app_version": "mysql-8.0",
+    "cause_class": "pool_exhaustion",
+    "symptom": "[ERROR] [MY-010403] [Server] Too many connections (max_connections=151 reached)",
+    "root_cause": "MySQL connection pool saturated because idle application connections were not recycled",
+    "fix_summary": "Raise max_connections and lower wait_timeout in my.cnf",
+    "fix_steps": "1. Set max_connections=300 and wait_timeout=120 in my.cnf. 2. Apply with SET GLOBAL.",
+    "dependencies": [
+      "db_option:max_connections@mysql",
+      "db_option:wait_timeout@mysql"
+    ]
+  },
+  {
+    "incident_id": "INC-014",
+    "software": "postgresql",
+    "app_version": "pg-14",
+    "cause_class": "timeout",
+    "symptom": "ERROR: canceling statement due to statement timeout during reporting query",
+    "root_cause": "PostgreSQL statement_timeout aborted long-running analytical query",
+    "fix_summary": "Increase statement_timeout for reporting session and add composite index",
+    "fix_steps": "1. Adjust statement_timeout to 15000ms. 2. Add missing index on transaction timestamp.",
+    "dependencies": [
+      "db_option:statement_timeout@postgresql"
+    ]
+  },
+  {
+    "incident_id": "INC-015",
+    "software": "mysql",
+    "app_version": "mysql-8.0",
+    "cause_class": "timeout",
+    "symptom": "[ERROR] [MY-013132] [Server] Query execution was interrupted, maximum statement execution time exceeded",
+    "root_cause": "MySQL max_execution_time threshold exceeded on unindexed join",
+    "fix_summary": "Increase max_execution_time and optimize query execution plan",
+    "fix_steps": "1. Increase max_execution_time to 10000ms in my.cnf. 2. Add covering index.",
+    "dependencies": [
+      "db_option:max_execution_time@mysql"
+    ]
+  },
+  {
+    "incident_id": "INC-016",
+    "software": "postgresql",
+    "app_version": "pg-14",
+    "cause_class": "missing_file",
+    "symptom": "FATAL: could not open file pg_wal/00000001000000000000000A: No such file or directory",
+    "root_cause": "PostgreSQL WAL archive directory or segment file missing during recovery",
+    "fix_summary": "Verify archive_command target directory exists and restore missing WAL segment",
+    "fix_steps": "1. Create archive directory with postgres ownership. 2. Verify archive_mode and restore_command.",
+    "dependencies": [
+      "db_option:archive_mode@postgresql"
+    ]
+  },
+  {
+    "incident_id": "INC-017",
+    "software": "mysql",
+    "app_version": "mysql-8.0",
+    "cause_class": "missing_file",
+    "symptom": "[ERROR] [MY-010187] [Server] Could not open file '/var/log/mysql/error.log' for error logging: No such file or directory",
+    "root_cause": "MySQL log_error target directory missing on container startup",
+    "fix_summary": "Create /var/log/mysql directory before starting mysqld and verify log_error option",
+    "fix_steps": "1. Create /var/log/mysql owned by mysql:mysql. 2. Start mysqld with valid log_error path.",
+    "dependencies": [
+      "db_option:log_error@mysql"
+    ]
+  },
+  {
+    "incident_id": "INC-018",
+    "software": "postgresql",
+    "app_version": "pg-14",
+    "cause_class": "db_lock",
+    "symptom": "ERROR: deadlock detected DETAIL: Process 412 waits for ShareLock on transaction 9812",
+    "root_cause": "PostgreSQL concurrent transactions acquired row locks in conflicting order",
+    "fix_summary": "Enforce consistent row lock ordering and tune deadlock_timeout",
+    "fix_steps": "1. Order multi-row updates by primary key. 2. Verify deadlock_timeout in postgresql.conf.",
+    "dependencies": [
+      "db_option:deadlock_timeout@postgresql"
+    ]
+  },
+  {
+    "incident_id": "INC-019",
+    "software": "mysql",
+    "app_version": "mysql-8.0",
+    "cause_class": "db_lock",
+    "symptom": "[ERROR] [MY-012132] [InnoDB] Deadlock found when trying to get lock; try restarting transaction",
+    "root_cause": "MySQL InnoDB transaction deadlock under concurrent order updates",
+    "fix_summary": "Add retry loop on deadlock error 1213 and ensure indexed WHERE predicates",
+    "fix_steps": "1. Retry aborted transaction up to 3 times. 2. Ensure index covers locked rows.",
+    "dependencies": [
+      "db_option:innodb_deadlock_detect@mysql"
+    ]
+  },
+  {
+    "incident_id": "INC-020",
+    "software": "mysql",
+    "app_version": "mysql-8.0",
+    "cause_class": "db_lock",
+    "symptom": "[ERROR] [MY-012050] [InnoDB] Lock wait timeout exceeded; try restarting transaction",
+    "root_cause": "Long-held InnoDB row lock blocked concurrent writers beyond innodb_lock_wait_timeout",
+    "fix_summary": "Commit transactions promptly and tune innodb_lock_wait_timeout",
+    "fix_steps": "1. Shorten transaction scope. 2. Set innodb_lock_wait_timeout=50 in my.cnf.",
+    "dependencies": [
+      "db_option:innodb_lock_wait_timeout@mysql"
+    ]
+  },
+  {
+    "incident_id": "INC-021",
+    "software": "postgresql",
+    "app_version": "pg-9.4",
+    "cause_class": "invalid_input",
+    "symptom": "FATAL: unrecognized configuration parameter \"checkpoint_segments\"",
+    "root_cause": "Obsolete PostgreSQL checkpoint_segments setting passed on startup (removed in PostgreSQL 9.5+)",
+    "fix_summary": "Replace checkpoint_segments with max_wal_size and min_wal_size",
+    "fix_steps": "1. Remove checkpoint_segments from postgresql.conf. 2. Configure max_wal_size instead.",
+    "dependencies": [
+      "db_option:checkpoint_segments@postgresql"
+    ]
+  },
+  {
+    "incident_id": "INC-022",
+    "software": "mysql",
+    "app_version": "mysql-5.7",
+    "cause_class": "invalid_input",
+    "symptom": "[ERROR] [MY-000067] [Server] unknown variable 'query_cache_size=64M'",
+    "root_cause": "Removed MySQL 5.7 query_cache_size option supplied to MySQL 8.0 server",
+    "fix_summary": "Remove query_cache_size and query_cache_type from my.cnf for MySQL 8.0+",
+    "fix_steps": "1. Delete query_cache_size from my.cnf. 2. Restart mysqld.",
+    "dependencies": [
+      "db_option:query_cache_size@mysql"
+    ]
+  },
+  {
+    "incident_id": "INC-023",
+    "software": "postgresql",
+    "app_version": "pg-14",
+    "cause_class": "missing_field",
+    "symptom": "ERROR: null value in column \"currency\" of relation \"payments\" violates not-null constraint",
+    "root_cause": "Insert payload omitted required currency column without database default",
+    "fix_summary": "Backfill default currency value and populate required field in insert payload",
+    "fix_steps": "1. Provide explicit currency field on insert. 2. Set column default 'USD'.",
+    "dependencies": [
+      "db_option:standard_conforming_strings@postgresql"
+    ]
+  },
+  {
+    "incident_id": "INC-024",
+    "software": "mysql",
+    "app_version": "mysql-8.0",
+    "cause_class": "missing_field",
+    "symptom": "[ERROR] [MY-013134] [Server] Field 'currency' doesn't have a default value",
+    "root_cause": "Strict SQL mode rejected INSERT missing required non-null field currency",
+    "fix_summary": "Include required currency field in INSERT statement or define column DEFAULT",
+    "fix_steps": "1. Supply currency column in application insert query. 2. Verify sql_mode strict settings.",
+    "dependencies": [
+      "db_option:sql_mode@mysql"
+    ]
+  },
+  {
+    "incident_id": "INC-025",
+    "software": "postgresql",
+    "app_version": "pg-14",
+    "cause_class": "permission_or_auth",
+    "symptom": "FATAL: password authentication failed for user \"billing_app\"",
+    "root_cause": "PostgreSQL client credentials or pg_hba.conf authentication method mismatch",
+    "fix_summary": "Rotate billing_app password and verify scram-sha-256 entry in pg_hba.conf",
+    "fix_steps": "1. Reset role password with ALTER USER. 2. Reload pg_hba.conf.",
+    "dependencies": [
+      "db_option:password_encryption@postgresql"
+    ]
+  },
+  {
+    "incident_id": "INC-026",
+    "software": "postgresql",
+    "app_version": "pg-14",
+    "cause_class": "permission_or_auth",
+    "symptom": "ERROR: permission denied for table ledger_entries",
+    "root_cause": "Application database role lacks SELECT/INSERT privileges on ledger_entries",
+    "fix_summary": "Grant table privileges on ledger_entries to application role",
+    "fix_steps": "1. Run GRANT SELECT, INSERT, UPDATE ON ledger_entries TO billing_app.",
+    "dependencies": [
+      "db_option:row_security@postgresql"
+    ]
+  },
+  {
+    "incident_id": "INC-027",
+    "software": "mysql",
+    "app_version": "mysql-8.0",
+    "cause_class": "permission_or_auth",
+    "symptom": "[ERROR] [MY-010926] [Server] Access denied for user 'app_user'@'172.17.0.3' (using password: YES)",
+    "root_cause": "MySQL user account missing host grant or valid password for container subnet",
+    "fix_summary": "Grant privileges to 'app_user'@'%' and flush privileges",
+    "fix_steps": "1. Run CREATE/ALTER USER and GRANT ALL ON appdb.* TO 'app_user'@'%'.",
+    "dependencies": [
+      "db_option:default_authentication_plugin@mysql"
+    ]
+  },
+  {
+    "incident_id": "INC-028",
+    "software": "demo_app",
+    "app_version": "v2.0",
+    "cause_class": "permission_or_auth",
+    "symptom": "ERROR [app=v2.0] Audit write failed: PermissionError: [Errno 13] Permission denied: '/var/log/pay/audit.log'",
+    "root_cause": "Service account lacked write permission on audit log file path",
+    "fix_summary": "Grant write permissions on audit log directory to service user",
+    "fix_steps": "1. Update file ownership and chmod 0640 on audit log path.",
+    "dependencies": [
+      "config_key:LOG_FILE@backend/app/config.py"
+    ]
+  }
+]

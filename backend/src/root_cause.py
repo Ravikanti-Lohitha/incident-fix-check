@@ -34,7 +34,7 @@ _CLASS_PATTERNS: dict[str, list[re.Pattern[str]]] = {
         re.compile(r"pool[_\s-]?(size|cap|exhaust|saturat|full)|in_use=\d+\s+of\s+pool_size=\d+|too many clients|remaining connection slots|max_connections|too many connections", re.IGNORECASE),
     ],
     "timeout": [
-        re.compile(r"timed?\s*out|timeout|statement timeout|canceling statement due to|lock wait timeout|deadline exceeded|connect_timeout", re.IGNORECASE),
+        re.compile(r"timed?\s*out|timeout|statement timeout|canceling statement due to|deadline exceeded|connect_timeout|max_execution_time|execution time exceeded", re.IGNORECASE),
     ],
     "missing_file": [
         re.compile(r"filenotfounderror|no such file or directory|cannot open file|does not exist|enoent|missing.*(file|directory|dir|socket)", re.IGNORECASE),
@@ -43,7 +43,7 @@ _CLASS_PATTERNS: dict[str, list[re.Pattern[str]]] = {
         re.compile(r"database is locked|\bdeadlock\b|could not obtain lock|lock wait timeout|operationalerror.*lock|row lock", re.IGNORECASE),
     ],
     "invalid_input": [
-        re.compile(r"invalid payment amount|amount must be positive|invalid value for parameter|out of range|syntax error at or near|incorrect .* value|rejected .* amount", re.IGNORECASE),
+        re.compile(r"invalid payment amount|amount must be positive|invalid value for parameter|out of range|syntax error at or near|incorrect .* value|rejected .* amount|unrecognized configuration parameter|unknown variable", re.IGNORECASE),
     ],
     "missing_field": [
         re.compile(r"422|unprocessable entity|field required|missing required|doesn't have a default value|null value in column|not-null constraint|unrecognized configuration parameter", re.IGNORECASE),
@@ -103,7 +103,7 @@ def infer_cause_class(text: str) -> str:
         return "unknown"
     lower = text.lower()
     # Explicit priority checks for overlapping phrases
-    if "database is locked" in lower or "deadlock" in lower or "write contention" in lower:
+    if any(k in lower for k in ("database is locked", "deadlock", "write contention", "lock wait timeout")):
         return "db_lock"
     if ("pool" in lower and any(k in lower for k in ("exhaust", "saturat", "too small", "cap", "pool_size", "too many clients", "max_connections"))) or "remaining connection slots" in lower:
         return "pool_exhaustion"
@@ -111,7 +111,7 @@ def infer_cause_class(text: str) -> str:
         return "missing_file"
     if "422" in lower or "required field" in lower or "schema" in lower or "default currency" in lower:
         return "missing_field"
-    if "invalid" in lower and "amount" in lower:
+    if ("invalid" in lower and "amount" in lower) or "unrecognized configuration parameter" in lower or "unknown variable" in lower:
         return "invalid_input"
     if any(k in lower for k in ("permission denied", "access denied", "authentication failed")):
         return "permission_or_auth"
