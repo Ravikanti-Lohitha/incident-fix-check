@@ -1,0 +1,2 @@
+2026-12-16 09:40:00 INFO [app=v1.0] Payment processed user_id=u2 amount=40.0
+2026-12-16 09:40:01 WARNING [app=v1.0] Rejected invalid payment amount=-50.0 user_id=u3

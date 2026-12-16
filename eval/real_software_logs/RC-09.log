@@ -1,0 +1,4 @@
+2026-12-16 09:25:00 INFO [app=v2.0] Payment processed user_id=u1 amount=15.0
+2026-12-16 09:25:01 INFO [app=v2.0] Payment processed user_id=u2 amount=22.0
+2026-12-16 09:25:02 ERROR [app=v2.0] Payment failed user_id=u9: Connection pool saturated at MAX_POOL_CAP=8
+2026-12-16 09:25:03 ERROR [app=v2.0] Payment failed user_id=u10: Connection pool saturated at MAX_POOL_CAP=8

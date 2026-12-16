@@ -1,0 +1,2 @@
+2026-12-16 09:45:00 INFO [app=v2.0] Payment processed user_id=u4 amount=19.0
+2026-12-16 09:45:04 ERROR [app=v2.0] Payment failed user_id=u8: Database query timed out after 1.5s

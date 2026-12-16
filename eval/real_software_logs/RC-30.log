@@ -1,0 +1,2 @@
+2026-12-16 09:55:00 INFO [app=v2.0] Payment processed user_id=u6 amount=25.0
+2026-12-16 09:55:05 ERROR [app=v2.0] Background dispatcher returned opaque status code EXT-904

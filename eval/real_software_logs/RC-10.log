@@ -1,0 +1,2 @@
+2026-12-16 09:30:00 INFO [app=v2.0] Startup health check passed
+2026-12-16 09:30:02 ERROR [app=v2.0] Audit logger init failed: FileNotFoundError: [Errno 2] No such file or directory: 'logs/audit.log'
