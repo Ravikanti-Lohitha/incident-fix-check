@@ -230,9 +230,22 @@ def _query_similar_incidents(query_text: str, retriever: Any | None, top_k: int 
         results: list[dict[str, Any]] = []
         for item in raw_hits or []:
             if isinstance(item, dict):
-                results.append(item)
+                d = dict(item)
             elif hasattr(item, "__dict__"):
-                results.append(dict(item.__dict__))
+                d = dict(item.__dict__)
+            else:
+                continue
+            inc = d.get("incident")
+            if isinstance(inc, dict):
+                d = {**inc, **d}
+            elif hasattr(inc, "__dict__"):
+                d = {**inc.__dict__, **d}
+            if "score" not in d:
+                for k in ("hybrid_score", "combined_score", "rrf_score", "similarity"):
+                    if k in d and d[k] is not None:
+                        d["score"] = float(d[k])
+                        break
+            results.append(d)
         return results[:top_k]
     except Exception:
         return []
