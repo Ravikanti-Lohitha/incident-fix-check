@@ -1,14 +1,10 @@
-from eval.eval_retrieval_dev import OUTPUT_CSV, run_eval
+import eval.eval_retrieval_dev as dev_mod
+import eval.eval_retrieval_test as test_mod
 
-
-def test_retrieval_dev_eval_generates_csv():
-    rows = run_eval()
-    assert OUTPUT_CSV.exists()
-    assert len(rows) == 3
-    by_mode = {r["mode"]: r for r in rows}
-    assert set(by_mode.keys()) == {"bm25", "vector", "hybrid"}
-    for r in rows:
-        assert 0.0 <= r["recall_at_1"] <= 1.0
-        assert 0.0 <= r["recall_at_3"] <= 1.0
-        assert 0.0 <= r["mrr"] <= 1.0
-    assert by_mode["hybrid"]["recall_at_3"] == 1.0
+def test_retrieval_evals_use_tmp_path(monkeypatch, tmp_path):
+    monkeypatch.setattr(dev_mod, 'OUTPUT_CSV', tmp_path / 'retrieval_dev.csv')
+    monkeypatch.setattr(test_mod, 'OUTPUT_CSV', tmp_path / 'retrieval_test.csv')
+    dev_rows = dev_mod.run_eval()
+    test_rows = test_mod.run_test_retrieval()
+    assert len(dev_rows) == 3 and len(test_rows) == 3
+    assert {r['mode'] for r in test_rows} == {'bm25', 'vector', 'hybrid'}

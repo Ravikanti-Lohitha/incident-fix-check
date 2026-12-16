@@ -6,3 +6,4 @@
 | 2026-12-09 | `7fb873f` | `backend/src/gate.py` | Initial deterministic rules: `VALID` if dependencies unchanged; `OBSOLETE` if removed/renamed; `UNKNOWN` (`NEEDS REVIEW` in UI) if modified/unverified. **Gate logic unchanged since this commit.** |
 | 2026-12-12 | `0f7e1ef` | `backend/src/change_diff.py` | Added `compute_zip_diff` for `.zip` archive uploads in Web UI (`gate.py` unchanged). |
 | 2026-12-13 | `974369c` | `backend/src/change_diff.py` | Returned explicit `VersionDiff.error` when a Git tag is missing (`gate.py` unchanged; `gate-frozen` tagged on 13 Dec 2026). |
+| 2026-12-16 | post-freeze | `change_diff.py`, `gate.py` | Post-freeze hardening: failed diffs or empty dependencies return `UNKNOWN` (`NEEDS_REVIEW`), and `class:` / `route:` dependencies are checked via AST instead of file-level fallback. Not re-tuned on test set. |

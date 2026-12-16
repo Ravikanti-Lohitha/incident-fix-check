@@ -1,0 +1,4 @@
+mode,num_queries,recall_at_1,recall_at_3,mrr
+bm25,18,0.8889,1.0,0.9352
+vector,18,1.0,1.0,1.0
+hybrid,18,1.0,1.0,1.0

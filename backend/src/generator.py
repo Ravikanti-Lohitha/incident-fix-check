@@ -1,4 +1,5 @@
 import os
+import re
 import httpx
 
 _RESOLVED_MODEL: str | None = None
@@ -45,6 +46,18 @@ def _resolve_model(gemini_key: str) -> str | None:
     except Exception:
         return None
     return None
+
+
+def _all_numbers_cited(llm_text: str, allowed_context: str) -> bool:
+    """Ensure every number in LLM output (except step prefixes 1.-3.) appears in evidence."""
+    allowed: set[str] = set()
+    for tok in re.findall(r"\d+(?:\.\d+)?", allowed_context):
+        allowed.add(tok)
+        if "." in tok:
+            allowed.update(tok.split("."))
+    cleaned_lines = [re.sub(r"^\s*[1-3][\.\)]\s*", "", line) for line in llm_text.splitlines()]
+    found = re.findall(r"\d+(?:\.\d+)?", "\n".join(cleaned_lines))
+    return all(num in allowed for num in found)
 
 
 def _fallback_resolution_steps(
@@ -113,7 +126,9 @@ def _llm_resolution_steps(
         )
         resp.raise_for_status()
         text = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-        return f"Resolution steps:\n{text}" if text else None
+        if not text or not _all_numbers_cited(text, prompt):
+            return None
+        return f"Resolution steps:\n{text}"
     except Exception:
         return None
 

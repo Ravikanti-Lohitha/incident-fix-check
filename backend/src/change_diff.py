@@ -14,6 +14,12 @@ class FileSymbolDiff:
     added_functions: set[str] = field(default_factory=set)
     removed_functions: set[str] = field(default_factory=set)
     modified_functions: set[str] = field(default_factory=set)
+    added_classes: set[str] = field(default_factory=set)
+    removed_classes: set[str] = field(default_factory=set)
+    modified_classes: set[str] = field(default_factory=set)
+    added_routes: set[str] = field(default_factory=set)
+    removed_routes: set[str] = field(default_factory=set)
+    modified_routes: set[str] = field(default_factory=set)
     error: str | None = None
 
 
@@ -56,6 +62,25 @@ def _git_show_file(version: str, file_path: str) -> str | None:
     if proc.returncode != 0:
         return None
     return proc.stdout
+
+
+def _extract_classes_and_routes(source_code: str) -> tuple[dict[str, str], dict[str, str]]:
+    """Return (classes, decorator_routes) mapped to normalized AST dumps."""
+    if not source_code.strip():
+        return {}, {}
+    tree = ast.parse(source_code)
+    classes: dict[str, str] = {}
+    routes: dict[str, str] = {}
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef):
+            classes[node.name] = ast.dump(node)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for dec in node.decorator_list:
+                if isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute):
+                    if dec.func.attr in {"get", "post", "put", "delete", "patch", "route", "api_route"}:
+                        if dec.args and isinstance(dec.args[0], ast.Constant) and isinstance(dec.args[0].value, str):
+                            routes[dec.args[0].value] = ast.dump(node)
+    return classes, routes
 
 
 def _extract_python_symbols(source_code: str) -> tuple[dict[str, str], dict[str, str]]:
@@ -131,6 +156,8 @@ def compute_version_diff(source_version: str, target_version: str) -> VersionDif
         try:
             src_keys, src_funcs = _extract_python_symbols(src_code or "")
             tgt_keys, tgt_funcs = _extract_python_symbols(tgt_code or "")
+            src_cls, src_rts = _extract_classes_and_routes(src_code or "")
+            tgt_cls, tgt_rts = _extract_classes_and_routes(tgt_code or "")
         except SyntaxError as exc:
             file_diffs[path] = FileSymbolDiff(
                 file_path=path,
@@ -142,14 +169,16 @@ def compute_version_diff(source_version: str, target_version: str) -> VersionDif
             file_path=path,
             added_keys=set(tgt_keys) - set(src_keys),
             removed_keys=set(src_keys) - set(tgt_keys),
-            modified_keys={
-                k for k in (set(src_keys) & set(tgt_keys)) if src_keys[k] != tgt_keys[k]
-            },
+            modified_keys={k for k in (set(src_keys) & set(tgt_keys)) if src_keys[k] != tgt_keys[k]},
             added_functions=set(tgt_funcs) - set(src_funcs),
             removed_functions=set(src_funcs) - set(tgt_funcs),
-            modified_functions={
-                fn for fn in (set(src_funcs) & set(tgt_funcs)) if src_funcs[fn] != tgt_funcs[fn]
-            },
+            modified_functions={fn for fn in (set(src_funcs) & set(tgt_funcs)) if src_funcs[fn] != tgt_funcs[fn]},
+            added_classes=set(tgt_cls) - set(src_cls),
+            removed_classes=set(src_cls) - set(tgt_cls),
+            modified_classes={c for c in (set(src_cls) & set(tgt_cls)) if src_cls[c] != tgt_cls[c]},
+            added_routes=set(tgt_rts) - set(src_rts),
+            removed_routes=set(src_rts) - set(tgt_rts),
+            modified_routes={r for r in (set(src_rts) & set(tgt_rts)) if src_rts[r] != tgt_rts[r]},
         )
         file_diffs[path] = fdiff
 

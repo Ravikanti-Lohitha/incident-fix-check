@@ -35,8 +35,26 @@ def evaluate_fix_compatibility(
             checked_dependencies=list(fix_dependencies),
         )
 
+    if not fix_dependencies:
+        return GateResult(
+            verdict="NEEDS_REVIEW",
+            reason="No fix dependencies declared; cannot verify compatibility.",
+            source_version=source_version,
+            target_version=target_version,
+            checked_dependencies=[],
+        )
+
     if diff is None:
         diff = compute_version_diff(source_version, target_version)
+
+    if diff.error:
+        return GateResult(
+            verdict="NEEDS_REVIEW",
+            reason=f"Version diff failed: {diff.error}",
+            source_version=source_version,
+            target_version=target_version,
+            checked_dependencies=list(fix_dependencies),
+        )
 
     obsolete_reasons: list[str] = []
     review_reasons: list[str] = []
@@ -45,7 +63,9 @@ def evaluate_fix_compatibility(
         kind, symbol, file_path = _parse_dependency(dep)
         fdiff = diff.file_diffs.get(file_path)
         if fdiff is None:
-            # File did not change between source_version and target_version
+            continue
+        if fdiff.error:
+            review_reasons.append(f"AST diff error in {file_path}: {fdiff.error}")
             continue
 
         if kind == "config_key":
@@ -66,9 +86,19 @@ def evaluate_fix_compatibility(
                 review_reasons.append(
                     f"Function '{symbol}' was modified in {file_path} in {target_version}"
                 )
+        elif kind == "class":
+            if symbol in fdiff.removed_classes:
+                obsolete_reasons.append(f"Class '{symbol}' was removed from {file_path} in {target_version}")
+            elif symbol in fdiff.modified_classes:
+                review_reasons.append(f"Class '{symbol}' was modified in {file_path} in {target_version}")
+        elif kind == "route":
+            if symbol in fdiff.removed_routes:
+                obsolete_reasons.append(f"Route '{symbol}' was removed from {file_path} in {target_version}")
+            elif symbol in fdiff.modified_routes:
+                review_reasons.append(f"Route '{symbol}' was modified in {file_path} in {target_version}")
         else:
             review_reasons.append(
-                f"Dependency '{dep}' targets modified file {file_path} in {target_version}"
+                f"Unsupported dependency '{dep}' in modified file {file_path} in {target_version}"
             )
 
     if obsolete_reasons:

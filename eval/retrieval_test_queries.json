@@ -1,0 +1,141 @@
+[
+  {
+    "query_id": "T01",
+    "query": "POST /pay failed after 200ms waiting for free db worker slot in_use=5 of pool_size=5",
+    "expected_ids": [
+      "INC-001",
+      "INC-002",
+      "INC-003"
+    ]
+  },
+  {
+    "query_id": "T02",
+    "query": "payment checkout latency spike, all 5 database connections busy until socket timeout",
+    "expected_ids": [
+      "INC-001",
+      "INC-002",
+      "INC-003"
+    ]
+  },
+  {
+    "query_id": "T03",
+    "query": "slow SQL execution holding database handles during peak traffic burst",
+    "expected_ids": [
+      "INC-003",
+      "INC-001",
+      "INC-002"
+    ]
+  },
+  {
+    "query_id": "T04",
+    "query": "client passed negative charge value -25.50 to checkout endpoint, warning logged",
+    "expected_ids": [
+      "INC-004"
+    ]
+  },
+  {
+    "query_id": "T05",
+    "query": "HTTP 422 validation failure on /pay because JSON body omitted amount key",
+    "expected_ids": [
+      "INC-005"
+    ]
+  },
+  {
+    "query_id": "T06",
+    "query": "OperationalError sqlite lock contention when multiple writers commit simultaneously",
+    "expected_ids": [
+      "INC-006"
+    ]
+  },
+  {
+    "query_id": "T07",
+    "query": "startup crash opening sqlite file: parent folder data/ does not exist yet",
+    "expected_ids": [
+      "INC-007"
+    ]
+  },
+  {
+    "query_id": "T08",
+    "query": "logging FileHandler failed on boot because log directory data/ is missing",
+    "expected_ids": [
+      "INC-008"
+    ]
+  },
+  {
+    "query_id": "T09",
+    "query": "v2.0 burst traffic exceeded DB_CONNECT_TIMEOUT threshold during payment call",
+    "expected_ids": [
+      "INC-009",
+      "INC-001"
+    ]
+  },
+  {
+    "query_id": "T10",
+    "query": "v2.0 payment workers capped at MAX_POOL_CAP=8 causing pool exhaustion errors",
+    "expected_ids": [
+      "INC-010",
+      "INC-002"
+    ]
+  },
+  {
+    "query_id": "T11",
+    "query": "v2.0 warning on zero dollar transaction 0.0 due to unset DEFAULT_CURRENCY",
+    "expected_ids": [
+      "INC-011",
+      "INC-004"
+    ]
+  },
+  {
+    "query_id": "T12",
+    "query": "database timeout error during payment processing under concurrent load",
+    "expected_ids": [
+      "INC-001",
+      "INC-002",
+      "INC-003",
+      "INC-009"
+    ]
+  },
+  {
+    "query_id": "T13",
+    "query": "schema mismatch 422 error when required payment field is absent from payload",
+    "expected_ids": [
+      "INC-005"
+    ]
+  },
+  {
+    "query_id": "T14",
+    "query": "non-positive payment amount rejected before database write",
+    "expected_ids": [
+      "INC-004",
+      "INC-011"
+    ]
+  },
+  {
+    "query_id": "T15",
+    "query": "sqlite database locked error under parallel payment requests",
+    "expected_ids": [
+      "INC-006"
+    ]
+  },
+  {
+    "query_id": "T16",
+    "query": "FileNotFoundError initializing sqlite database path on fresh container",
+    "expected_ids": [
+      "INC-007"
+    ]
+  },
+  {
+    "query_id": "T17",
+    "query": "cannot create demo_app.log file because directory is absent during logger init",
+    "expected_ids": [
+      "INC-008"
+    ]
+  },
+  {
+    "query_id": "T18",
+    "query": "connection pool saturated at cap 8 on v2.0 payment service",
+    "expected_ids": [
+      "INC-010"
+    ]
+  }
+]

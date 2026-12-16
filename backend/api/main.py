@@ -11,6 +11,7 @@ from backend.src.pipeline import analyze_incident
 
 app = FastAPI(title="incident-fix-check API", version="0.1.0")
 FRONTEND_INDEX = Path(__file__).resolve().parents[2] / "frontend" / "index.html"
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
 
 class AnalyzeRequest(BaseModel):
@@ -50,9 +51,17 @@ def analyze(req: AnalyzeRequest) -> dict:
 
 @app.post("/analyze-upload")
 def analyze_upload(req: UploadAnalyzeRequest) -> dict:
+    max_b64_len = (MAX_UPLOAD_BYTES * 4) // 3 + 16
+    if len(req.old_zip_b64) > max_b64_len or len(req.new_zip_b64) > max_b64_len:
+        raise HTTPException(status_code=413, detail="Uploaded zip exceeds 5 MB limit.")
     try:
         old_bytes = base64.b64decode(req.old_zip_b64)
         new_bytes = base64.b64decode(req.new_zip_b64)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid zip upload: {exc}")
+    if len(old_bytes) > MAX_UPLOAD_BYTES or len(new_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Uploaded zip exceeds 5 MB limit.")
+    try:
         diff = compute_zip_diff(old_bytes, new_bytes)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Invalid zip upload: {exc}")
