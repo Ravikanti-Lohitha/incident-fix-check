@@ -297,14 +297,13 @@ def _predict_system(
         return (False, "OBSOLETE", False) if touched else (True, "VALID", False)
 
     if system in ("B4_llm_no_diff", "B5_llm_with_diff"):
-        if not (os.getenv("GEMINI_API_KEY") or os.getenv("OPENAI_API_KEY")):
-            return None, "SKIPPED", False
-
         cache_key = f"{system}::{case['case_id']}"
         from_cache = False
         if llm_cache is not None and cache_key in llm_cache:
             verdict = llm_cache[cache_key]
             from_cache = True
+        elif not (os.getenv("GEMINI_API_KEY") or os.getenv("OPENAI_API_KEY")):
+            return None, "SKIPPED", False
         else:
             diff_section = (
                 f"\nCode diff ({src} -> {tgt}):\n{_summarize_diff_for_llm(diff)}"
