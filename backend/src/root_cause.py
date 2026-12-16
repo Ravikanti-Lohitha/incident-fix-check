@@ -307,8 +307,9 @@ def rank_root_causes(
             f"{hit.get('root_cause', '')} {hit.get('symptom', '')}"
         )
         sim_score = float(hit.get("score", hit.get("hybrid_score", 0.5)))
-        if inferred in scores and sim_score > 0.15:
-            weight = (0.30 / (rank_idx + 1)) * min(1.0, max(0.3, sim_score))
+        if inferred in scores and sim_score > 0.005:
+            norm_sim = min(1.0, sim_score * 30.0) if sim_score < 0.1 else min(1.0, sim_score)
+            weight = (0.30 / (rank_idx + 1)) * max(0.35, norm_sim)
             scores[inferred] += weight
             if inc_id not in inc_hits[inferred]:
                 inc_hits[inferred].append(inc_id)

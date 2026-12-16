@@ -117,7 +117,7 @@ def baseline_drain3_frequency(raw_logs: str) -> BaselinePrediction:
 def baseline_retrieval_only(
     raw_logs: str,
     retriever: Any | None = None,
-    min_score: float = 0.20,
+    min_score: float = 0.005,
 ) -> BaselinePrediction:
     """Baseline 3: Assign the root-cause class of the nearest retrieved past incident(s)."""
     win = analyze_windows_with_drain3(raw_logs)
@@ -155,7 +155,7 @@ def baseline_retrieval_only(
         method="B_rc_retrieval_only",
         top_cause_class=ranked[0],
         ranked_classes=ranked,
-        confidence=round(min(0.90, max(0.35, top_score)), 2),
+        confidence=round(min(0.90, max(0.40, top_score * 25.0 if top_score < 0.1 else top_score)), 2),
         abstained=False,
     )
 
