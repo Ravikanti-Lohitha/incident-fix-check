@@ -304,8 +304,7 @@ def rank_root_causes(
                 )
 
     # Signal 3: General multi-software rule cues across error lines
-    error_blob = "
-".join(error_lines)
+    error_blob = "\n".join(error_lines)
     for cls_id, patterns in _CLASS_PATTERNS.items():
         matched_cnt = sum(1 for p in patterns if p.search(error_blob))
         if matched_cnt > 0:
