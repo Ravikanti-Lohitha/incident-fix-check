@@ -29,9 +29,14 @@ _ERROR_MARKER_RE = re.compile(
     re.IGNORECASE,
 )
 
+_BOOTSTRAP_INFO_RE = re.compile(
+    r'selecting default max_connections|database system is ready to accept connections|no usable system locales were found|enabling "trust" authentication for local connections|listening on (ipv4|ipv6|unix) address',
+    re.IGNORECASE,
+)
+
 _CLASS_PATTERNS: dict[str, list[re.Pattern[str]]] = {
     "pool_exhaustion": [
-        re.compile(r"pool[_\s-]?(size|cap|exhaust|saturat|full)|in_use=\d+\s+of\s+pool_size=\d+|too many clients|remaining connection slots|max_connections|too many connections", re.IGNORECASE),
+        re.compile(r"pool[_\s-]?(size|cap|exhaust|saturat|full)|in_use=\d+\s+of\s+pool_size=\d+|too many clients|remaining connection slots|too many connections|(?:exceeded|limit|exhausted|saturation).*max_connections|max_connections.*(?:exceeded|limit|exhausted|reached)", re.IGNORECASE),
     ],
     "timeout": [
         re.compile(r"timed?\s*out|timeout|statement timeout|canceling statement due to|deadline exceeded|connect_timeout|max_execution_time|execution time exceeded", re.IGNORECASE),
@@ -149,11 +154,17 @@ def analyze_windows_with_drain3(raw_logs: str) -> dict[str, Any]:
     if not lines:
         return {"healthy_lines": [], "error_lines": [], "surging_templates": []}
 
+    def _is_fault_line(line: str) -> bool:
+        if _BOOTSTRAP_INFO_RE.search(line):
+            return False
+        return bool(
+            _ERROR_MARKER_RE.search(line)
+            or any(p.search(line) for pats in _CLASS_PATTERNS.values() for p in pats)
+        )
+
     first_err_idx: int | None = None
     for idx, ln in enumerate(lines):
-        if _ERROR_MARKER_RE.search(ln) or any(
-            p.search(ln) for pats in _CLASS_PATTERNS.values() for p in pats
-        ):
+        if _is_fault_line(ln):
             first_err_idx = idx
             break
 
@@ -162,11 +173,7 @@ def analyze_windows_with_drain3(raw_logs: str) -> dict[str, Any]:
         error_lines: list[str] = []
     elif first_err_idx == 0:
         # Single-window fault snippet: separate non-fault lines from fault lines
-        healthy_lines = [
-            ln for ln in lines
-            if not _ERROR_MARKER_RE.search(ln)
-            and not any(p.search(ln) for pats in _CLASS_PATTERNS.values() for p in pats)
-        ]
+        healthy_lines = [ln for ln in lines if not _is_fault_line(ln)]
         error_lines = [ln for ln in lines if ln not in healthy_lines]
     else:
         healthy_lines = lines[:first_err_idx]

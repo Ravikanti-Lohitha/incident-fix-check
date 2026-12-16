@@ -1,8 +1,8 @@
 slot_id,split,software,fault_scenario,expected,B_rc_keyword_top1,B_rc_keyword_top3_hit,B_rc_drain3_freq_top1,B_rc_drain3_freq_top3_hit,B_rc_retrieval_only_top1,B_rc_retrieval_only_top3_hit,Ours_rc_evidence_top1,Ours_rc_evidence_top3_hit
-RC-01,dev,postgresql,max_connections_exhaustion,pool_exhaustion,unknown,False,pool_exhaustion,True,missing_field,False,pool_exhaustion,True
-RC-02,dev,postgresql,pg_sleep_statement_timeout,timeout,timeout,True,timeout,True,missing_field,False,pool_exhaustion,True
-RC-03,dev,postgresql,missing_wal_archive_dir,missing_file,missing_file,True,missing_file,True,missing_field,False,pool_exhaustion,True
-RC-04,dev,postgresql,invalid_role_password,permission_or_auth,unknown,False,pool_exhaustion,False,missing_field,False,pool_exhaustion,False
+RC-01,dev,postgresql,max_connections_exhaustion,pool_exhaustion,unknown,False,pool_exhaustion,True,pool_exhaustion,True,pool_exhaustion,True
+RC-02,dev,postgresql,pg_sleep_statement_timeout,timeout,timeout,True,timeout,True,timeout,True,timeout,True
+RC-03,dev,postgresql,missing_wal_archive_dir,missing_file,missing_file,True,missing_file,True,missing_file,True,missing_file,True
+RC-04,dev,postgresql,invalid_role_password,permission_or_auth,unknown,False,unknown,False,pool_exhaustion,False,unknown,False
 RC-05,dev,mysql,innodb_two_session_deadlock,db_lock,db_lock,True,db_lock,True,missing_file,False,db_lock,True
 RC-06,dev,mysql,removed_query_cache_size_option,invalid_input,unknown,False,unknown,False,db_lock,False,unknown,True
 RC-07,dev,mysql,strict_mode_missing_default_field,missing_field,permission_or_auth,False,permission_or_auth,False,missing_file,False,missing_field,True

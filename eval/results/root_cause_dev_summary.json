@@ -9,33 +9,33 @@
       "macro_f1": 0.5417,
       "unknown_abstention_recall": 0.0,
       "false_abstention_rate": 0.2727,
-      "mcnemar_p_vs_ours": 1.0
+      "mcnemar_p_vs_ours": 0.25
     },
     "B_rc_drain3_freq": {
       "top1_accuracy": 0.6667,
       "top1_correct": 8,
       "top3_accuracy": 0.6667,
-      "macro_f1": 0.5583,
+      "macro_f1": 0.5833,
       "unknown_abstention_recall": 0.0,
-      "false_abstention_rate": 0.0909,
-      "mcnemar_p_vs_ours": 1.0
+      "false_abstention_rate": 0.1818,
+      "mcnemar_p_vs_ours": 0.5
     },
     "B_rc_retrieval_only": {
-      "top1_accuracy": 0.25,
-      "top1_correct": 3,
-      "top3_accuracy": 0.25,
-      "macro_f1": 0.2292,
+      "top1_accuracy": 0.5,
+      "top1_correct": 6,
+      "top3_accuracy": 0.5,
+      "macro_f1": 0.4125,
       "unknown_abstention_recall": 0.0,
       "false_abstention_rate": 0.0,
-      "mcnemar_p_vs_ours": 0.0625
+      "mcnemar_p_vs_ours": 0.125
     },
     "Ours_rc_evidence": {
-      "top1_accuracy": 0.6667,
-      "top1_correct": 8,
+      "top1_accuracy": 0.8333,
+      "top1_correct": 10,
       "top3_accuracy": 0.9167,
-      "macro_f1": 0.5714,
+      "macro_f1": 0.7708,
       "unknown_abstention_recall": 1.0,
-      "false_abstention_rate": 0.0909,
+      "false_abstention_rate": 0.1818,
       "mcnemar_p_vs_ours": null
     }
   },
@@ -44,8 +44,8 @@
       "n_cases": 4,
       "B_rc_keyword": 0.5,
       "B_rc_drain3_freq": 0.75,
-      "B_rc_retrieval_only": 0.0,
-      "Ours_rc_evidence": 0.25
+      "B_rc_retrieval_only": 0.75,
+      "Ours_rc_evidence": 0.75
     },
     "mysql": {
       "n_cases": 4,
