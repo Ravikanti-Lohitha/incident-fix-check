@@ -18,3 +18,16 @@ def test_dev_version_gate_eval_beats_no_gate_and_same_version_only():
     m = out["summary"]["methods"]
     assert m["Ours_unified_gate"]["unsafe_apply_rate"] <= m["B0_no_gate"]["unsafe_apply_rate"]
     assert m["Ours_unified_gate"]["accuracy"] >= m["B0_no_gate"]["accuracy"]
+
+from eval.eval_ablations import run_root_cause_ablations
+
+
+def test_ablation_runner_executes_cleanly():
+    res = run_root_cause_ablations(split_filter="dev", save=False)
+    assert res["n_cases"] == 12
+    assert set(res["variants"].keys()) == {
+        "Ours_full",
+        "Abl_no_drain3_lift",
+        "Abl_no_kb_retrieval",
+        "Abl_no_abstention",
+    }

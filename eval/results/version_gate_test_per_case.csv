@@ -1,0 +1,16 @@
+slot_id,split,software,versions,dependency,ground_truth_recovered,gate_method,B0_no_gate_verdict,B_same_version_only_verdict,Ours_unified_gate_verdict
+RC-13,test,postgresql,pg-14->pg-16,db_option:max_connections@postgresql,True,db_option_catalog,VALID,OBSOLETE,VALID
+RC-14,test,postgresql,pg-14->pg-16,db_option:statement_timeout@postgresql,True,db_option_catalog,VALID,OBSOLETE,VALID
+RC-15,test,postgresql,pg-14->pg-16,db_option:archive_mode@postgresql,True,db_option_catalog,VALID,OBSOLETE,VALID
+RC-16,test,postgresql,pg-14->pg-16,db_option:deadlock_timeout@postgresql,True,db_option_catalog,VALID,OBSOLETE,VALID
+RC-17,test,postgresql,pg-9.4->pg-16,db_option:checkpoint_segments@postgresql,False,db_option_catalog,VALID,OBSOLETE,OBSOLETE
+RC-18,test,postgresql,pg-14->pg-16,db_option:row_security@postgresql,True,db_option_catalog,VALID,OBSOLETE,VALID
+RC-20,test,mysql,mysql-8.0->mysql-8.4,db_option:max_connections@mysql,True,db_option_catalog,VALID,OBSOLETE,VALID
+RC-21,test,mysql,mysql-8.0->mysql-8.4,db_option:max_execution_time@mysql,True,db_option_catalog,VALID,OBSOLETE,VALID
+RC-22,test,mysql,mysql-8.0->mysql-8.4,db_option:log_error@mysql,True,db_option_catalog,VALID,OBSOLETE,VALID
+RC-23,test,mysql,mysql-8.0->mysql-8.4,db_option:innodb_lock_wait_timeout@mysql,True,db_option_catalog,VALID,OBSOLETE,VALID
+RC-24,test,mysql,mysql-8.0->mysql-8.4,db_option:default_authentication_plugin@mysql,False,db_option_catalog,VALID,OBSOLETE,OBSOLETE
+RC-25,test,mysql,mysql-8.0->mysql-8.4,db_option:sql_mode@mysql,True,db_option_catalog,VALID,OBSOLETE,VALID
+RC-26,test,mysql,mysql-8.0->mysql-8.4,db_option:max_connections@mysql,True,db_option_catalog,VALID,OBSOLETE,VALID
+RC-28,test,demo_app,v1.0->v2.0,config_key:DB_TIMEOUT@demo_app/app/config.py,False,ast_symbol_diff,VALID,OBSOLETE,OBSOLETE
+RC-29,test,demo_app,v2.0->v2.0,route:/pay@demo_app/app/main.py,True,ast_symbol_diff,VALID,VALID,VALID

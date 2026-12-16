@@ -1,0 +1,38 @@
+{
+  "split": "all",
+  "n_cases": 30,
+  "variants": {
+    "Ours_full": {
+      "top1_accuracy": 0.7,
+      "top1_correct": 21,
+      "macro_f1": 0.7219,
+      "unknown_abstention_recall": 0.5,
+      "false_abstention_rate": 0.1538,
+      "mcnemar_p_vs_full": null
+    },
+    "Abl_no_drain3_lift": {
+      "top1_accuracy": 0.3,
+      "top1_correct": 9,
+      "macro_f1": 0.3095,
+      "unknown_abstention_recall": 1.0,
+      "false_abstention_rate": 0.8077,
+      "mcnemar_p_vs_full": 0.004181
+    },
+    "Abl_no_kb_retrieval": {
+      "top1_accuracy": 0.6667,
+      "top1_correct": 20,
+      "macro_f1": 0.6865,
+      "unknown_abstention_recall": 1.0,
+      "false_abstention_rate": 0.3846,
+      "mcnemar_p_vs_full": 1.0
+    },
+    "Abl_no_abstention": {
+      "top1_accuracy": 0.6333,
+      "top1_correct": 19,
+      "macro_f1": 0.6238,
+      "unknown_abstention_recall": 0.0,
+      "false_abstention_rate": 0.0385,
+      "mcnemar_p_vs_full": 0.5
+    }
+  }
+}
