@@ -297,9 +297,10 @@ def rank_root_causes(
                 f"Template surged in error window ({item['error_count']} vs {item['healthy_count']} healthy): {item['template']}"
             )
 
-    # Signal 2: Similar-incident retrieval on top error templates + representative error lines
+    # Signal 2: Similar-incident retrieval (capped at 0.30 per class so RRF rank alone cannot override abstention)
     query_parts = [s["template"] for s in surging[:2]] + error_lines[:2]
     hits = _query_similar_incidents(" ".join(query_parts), retriever=retriever, top_k=3)
+    ret_bonus: dict[str, float] = {c: 0.0 for c in valid_classes}
     for rank_idx, hit in enumerate(hits):
         inc_id = str(hit.get("incident_id", f"HIT-{rank_idx+1}"))
         explicit_cls = str(hit.get("cause_class", "")).strip()
@@ -309,13 +310,15 @@ def rank_root_causes(
         sim_score = float(hit.get("score", hit.get("hybrid_score", 0.5)))
         if inferred in scores and sim_score > 0.005:
             norm_sim = min(1.0, sim_score * 30.0) if sim_score < 0.1 else min(1.0, sim_score)
-            weight = (0.30 / (rank_idx + 1)) * max(0.35, norm_sim)
-            scores[inferred] += weight
+            weight = (0.25 / (rank_idx + 1)) * max(0.35, norm_sim)
+            ret_bonus[inferred] = min(0.30, ret_bonus[inferred] + weight)
             if inc_id not in inc_hits[inferred]:
                 inc_hits[inferred].append(inc_id)
                 ev_for[inferred].append(
                     f"Similar past incident {inc_id} matched (score={sim_score:.2f}): {hit.get('root_cause', '')[:80]}"
                 )
+    for cls_id, bonus in ret_bonus.items():
+        scores[cls_id] += bonus
 
     # Signal 3: General multi-software rule cues across error lines
     error_blob = "\n".join(error_lines)
