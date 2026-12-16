@@ -1,14 +1,11 @@
 fastapi
 uvicorn
 python-multipart
-streamlit
+pydantic
 drain3
+numpy
 scikit-learn
-pandas
 rank-bm25
 sentence-transformers
-chromadb
-gitpython
-requests
-pydantic
+httpx
 pytest
