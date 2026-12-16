@@ -10,13 +10,23 @@ EXPECTED_CAUSE_KEYWORDS = {
     'INC-009': 'pool exhausted', 'INC-010': 'pool exhausted', 'INC-011': 'invalid',
 }
 
+def keyword_baseline_cause(log_line: str) -> str:
+    u = log_line.upper()
+    if 'TIMED OUT' in u or 'TIMEOUT' in u:
+        return 'Connection pool exhausted'
+    if 'INVALID' in u:
+        return 'Invalid payment amount'
+    if '422' in u or 'MISSING' in u:
+        return 'Missing required field'
+    return 'Unclassified'
+
 def run_aux_metrics() -> dict:
     seed_incidents()
     incidents = {i['incident_id']: i for i in get_all_incidents()}
     cases = {r['case_id']: r for r in csv.DictReader(open('eval/case_design.csv', encoding='utf-8'))}
     test_ids = json.loads(Path('eval/split.json').read_text(encoding='utf-8'))['test']
     prev_key = os.environ.pop('GEMINI_API_KEY', None)
-    latencies, rc_hits, high_conf, low_conf = [], [], [], []
+    latencies, rc_hits, base_hits, high_conf, low_conf = [], [], [], [], []
     try:
         for cid in test_ids:
             c = cases[cid]
@@ -29,6 +39,7 @@ def run_aux_metrics() -> dict:
             kw = EXPECTED_CAUSE_KEYWORDS[c['incident_id']]
             hit = kw in top_rc['cause'].lower()
             rc_hits.append(hit)
+            base_hits.append(kw in keyword_baseline_cause(log_line).lower())
             (high_conf if top_rc['confidence'] >= 0.65 else low_conf).append(hit)
     finally:
         if prev_key:
@@ -39,6 +50,7 @@ def run_aux_metrics() -> dict:
         'n_test': len(test_ids),
         'latency_ms': {'mean': round(statistics.mean(latencies), 2), 'median': round(statistics.median(latencies), 2), 'p95': round(p95, 2)},
         'root_cause_accuracy': round(sum(rc_hits) / len(rc_hits), 4),
+        'keyword_baseline_accuracy': round(sum(base_hits) / len(base_hits), 4),
         'calibration': {
             'high_conf_n': len(high_conf),
             'high_conf_acc': round(sum(high_conf) / len(high_conf), 4) if high_conf else 0.0,
