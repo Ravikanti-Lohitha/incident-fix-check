@@ -60,7 +60,7 @@ def _run_demo_app_ast_gate(
     to_version: str,
     dependencies: list[str],
 ) -> UnifiedGateResult:
-    """Delegate demo_app version checks to the existing AST diff engine."""
+    """Delegate demo_app version checks to backend.src.gate.evaluate_fix_compatibility."""
     if not dependencies:
         return UnifiedGateResult(
             verdict="NEEDS_REVIEW",
@@ -84,123 +84,48 @@ def _run_demo_app_ast_gate(
         )
 
     try:
-        from backend.src import diff as diff_mod
-        diff_fn = getattr(diff_mod, "compute_version_diff", None)
-        if diff_fn is None:
-            raise RuntimeError("compute_version_diff not available")
+        from backend.src.change_diff import compute_version_diff
+        from backend.src.gate import evaluate_fix_compatibility
 
-        diff_res = diff_fn(from_version, to_version)
-        if hasattr(diff_res, "__dict__"):
-            diff_dict = dict(diff_res.__dict__)
-        elif isinstance(diff_res, dict):
-            diff_dict = diff_res
+        diff_sig = inspect.signature(compute_version_diff)
+        if "repo_path" in diff_sig.parameters:
+            diff_res = compute_version_diff(from_version, to_version, repo_path=Path.cwd())
         else:
-            diff_dict = {}
+            diff_res = compute_version_diff(from_version, to_version)
 
-        if diff_dict.get("error"):
-            return UnifiedGateResult(
-                verdict="NEEDS_REVIEW",
-                method="ast_symbol_diff",
-                software="demo_app",
-                from_version=from_version,
-                to_version=to_version,
-                summary=f"AST diff failed ({diff_dict['error']}); manual review required.",
-            )
+        gate_sig = inspect.signature(evaluate_fix_compatibility)
+        kwargs: dict[str, Any] = {}
+        for name in gate_sig.parameters:
+            if name in ("dependencies", "fix_dependencies", "deps"):
+                kwargs[name] = dependencies
+            elif name in ("diff", "version_diff", "diff_result"):
+                kwargs[name] = diff_res
+            elif name in ("from_version", "old_version", "source_version", "incident_version"):
+                kwargs[name] = from_version
+            elif name in ("to_version", "new_version", "target_version", "current_version"):
+                kwargs[name] = to_version
 
-        removed_keys = set(diff_dict.get("removed_config_keys", []) or [])
-        removed_funcs = set(diff_dict.get("removed_functions", []) or [])
-        modified_funcs = set(diff_dict.get("modified_functions", []) or [])
-        removed_classes = set(diff_dict.get("removed_classes", []) or [])
-        modified_classes = set(diff_dict.get("modified_classes", []) or [])
-        removed_routes = set(diff_dict.get("removed_routes", []) or [])
-        modified_routes = set(diff_dict.get("modified_routes", []) or [])
+        gate_res = evaluate_fix_compatibility(**kwargs)
+        verdict = str(getattr(gate_res, "verdict", getattr(gate_res, "status", "NEEDS_REVIEW"))).upper()
+        if verdict not in ("VALID", "OBSOLETE", "NEEDS_REVIEW", "CANNOT_COMPARE"):
+            verdict = "NEEDS_REVIEW"
+        reason = str(getattr(gate_res, "reason", getattr(gate_res, "summary", f"AST gate verdict: {verdict}")))
+        raw_ev = getattr(gate_res, "evidence", getattr(gate_res, "details", []))
+        evidence = raw_ev if isinstance(raw_ev, list) else ([{"detail": raw_ev}] if raw_ev else [])
+        removed = list(getattr(gate_res, "obsolete_dependencies", getattr(gate_res, "removed_dependencies", [])) or [])
+        if verdict == "OBSOLETE" and not removed:
+            removed = list(dependencies)
+        preserved = [d for d in dependencies if d not in removed] if verdict == "VALID" else []
 
-        # Also inspect nested symbol lists if diff_dict groups them under 'changes'
-        for ch in diff_dict.get("changes", []) or []:
-            cdict = ch.__dict__ if hasattr(ch, "__dict__") else (ch if isinstance(ch, dict) else {})
-            ctype = str(cdict.get("change_type", cdict.get("status", ""))).lower()
-            kind = str(cdict.get("symbol_type", cdict.get("kind", ""))).lower()
-            sym = str(cdict.get("symbol", cdict.get("name", ""))).strip()
-            if not sym:
-                continue
-            if "remove" in ctype or "delete" in ctype or "rename" in ctype:
-                if "config" in kind or "key" in kind:
-                    removed_keys.add(sym)
-                elif "route" in kind:
-                    removed_routes.add(sym)
-                elif "class" in kind:
-                    removed_classes.add(sym)
-                else:
-                    removed_funcs.add(sym)
-            elif "modif" in ctype or "chang" in ctype:
-                if "route" in kind:
-                    modified_routes.add(sym)
-                elif "class" in kind:
-                    modified_classes.add(sym)
-                else:
-                    modified_funcs.add(sym)
-
-        removed: list[str] = []
-        needs_review: list[str] = []
-        preserved: list[str] = []
-        evidence: list[dict[str, Any]] = []
-
-        for dep in dependencies:
-            dep_type, symbol, fpath = _parse_demo_dependency(dep)
-            if dep_type == "config_key" and symbol in removed_keys:
-                removed.append(dep)
-                evidence.append({"dependency": dep, "status": "REMOVED", "symbol": symbol, "file": fpath})
-            elif dep_type == "function" and symbol in removed_funcs:
-                removed.append(dep)
-                evidence.append({"dependency": dep, "status": "REMOVED", "symbol": symbol, "file": fpath})
-            elif dep_type == "class" and symbol in removed_classes:
-                removed.append(dep)
-                evidence.append({"dependency": dep, "status": "REMOVED", "symbol": symbol, "file": fpath})
-            elif dep_type == "route" and symbol in removed_routes:
-                removed.append(dep)
-                evidence.append({"dependency": dep, "status": "REMOVED", "symbol": symbol, "file": fpath})
-            elif (
-                (dep_type == "function" and symbol in modified_funcs)
-                or (dep_type == "class" and symbol in modified_classes)
-                or (dep_type == "route" and symbol in modified_routes)
-            ):
-                needs_review.append(dep)
-                evidence.append({"dependency": dep, "status": "MODIFIED", "symbol": symbol, "file": fpath})
-            else:
-                preserved.append(dep)
-                evidence.append({"dependency": dep, "status": "UNCHANGED", "symbol": symbol, "file": fpath})
-
-        if removed:
-            return UnifiedGateResult(
-                verdict="OBSOLETE",
-                method="ast_symbol_diff",
-                software="demo_app",
-                from_version=from_version,
-                to_version=to_version,
-                summary=f"Fix is OBSOLETE on demo_app {to_version}: removed symbol(s) {removed}.",
-                evidence=evidence,
-                removed_dependencies=removed,
-                preserved_dependencies=preserved,
-            )
-        if needs_review:
-            return UnifiedGateResult(
-                verdict="NEEDS_REVIEW",
-                method="ast_symbol_diff",
-                software="demo_app",
-                from_version=from_version,
-                to_version=to_version,
-                summary=f"Fix NEEDS_REVIEW on demo_app {to_version}: modified symbol(s) {needs_review}.",
-                evidence=evidence,
-                preserved_dependencies=preserved,
-            )
         return UnifiedGateResult(
-            verdict="VALID",
+            verdict=verdict,
             method="ast_symbol_diff",
             software="demo_app",
             from_version=from_version,
             to_version=to_version,
-            summary=f"Fix is VALID on demo_app {to_version}: all {len(preserved)} symbol dependency(ies) unchanged.",
+            summary=reason,
             evidence=evidence,
+            removed_dependencies=removed,
             preserved_dependencies=preserved,
         )
     except Exception as exc:
@@ -284,7 +209,7 @@ def compare_software_versions(
     if sw in SUPPORTED_DB_SOFTWARE:
         return diff_db_options(sw, from_version or "", to_version or "", options_dir=options_dir)
     if sw == "demo_app":
-        from backend.src.diff import compute_version_diff
+        from backend.src.change_diff import compute_version_diff
         res = compute_version_diff(from_version or "", to_version or "")
         return res.__dict__ if hasattr(res, "__dict__") else dict(res)
     return {
