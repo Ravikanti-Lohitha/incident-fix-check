@@ -464,12 +464,12 @@
 
         const renderRootCauseCard = (rc, sw) => {
           if (!rc) return '';
-          const confPct = Math.round((Number(rc.confidence) || 0) * 100);
+          const confPct = Math.round((Number(rc.top_confidence ?? rc.confidence) || 0) * 100);
           const cands = rc.ranked_candidates || [];
           const topCand = cands[0] || {};
           const evItems = (topCand.evidence_for || []).slice(0, 3).map(e => `<li>${esc(e)}</li>`).join('');
           const rankRows = cands.slice(0, 3).map((c, idx) =>
-            `<div class="rc-rank-row"><span>#${idx + 1} <strong>${esc(c.cause_class)}</strong></span><span>score ${Number(c.score || 0).toFixed(2)}</span></div>`
+            `<div class="rc-rank-row"><span>#${idx + 1} <strong>${esc(c.cause_class)}</strong></span><span>${Math.round((Number(c.confidence ?? c.score) || 0) * 100)}%</span></div>`
           ).join('');
           const abstainNote = rc.abstained
             ? `<div class="rc-meta" style="color:#b45309;"><strong>Abstained (unknown):</strong> Evidence did not cross the confidence threshold; manual triage advised.</div>`
