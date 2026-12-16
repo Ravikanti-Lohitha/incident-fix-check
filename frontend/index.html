@@ -223,6 +223,12 @@
     th { background: #f1f5f9; color: #334155; font-weight: 700; }
     td:first-child, th:first-child, td:nth-child(2), th:nth-child(2) { text-align: left; }
     tr.highlight { background: #eff6ff; font-weight: 700; color: #1d4ed8; }
+  
+    .badge.CANNOT_COMPARE { background: #e2e8f0; color: #334155; }
+    .verdict-box.CANNOT_COMPARE { border-left: 4px solid #64748b; background: #f8fafc; }
+    .rc-meta { font-size: 0.84rem; color: #475569; margin-top: 6px; }
+    .rc-ev-list { margin: 8px 0 0 18px; padding: 0; font-size: 0.85rem; color: #334155; line-height: 1.45; }
+    .rc-rank-row { display: flex; justify-content: space-between; font-size: 0.85rem; padding: 4px 0; border-bottom: 1px dashed #e2e8f0; }
   </style>
 </head>
 <body>
@@ -255,13 +261,25 @@
               <button class="pill-btn" onclick="loadSample('timeout')">v2.0 Timeout</button>
               <button class="pill-btn" onclick="loadSample('amount')">v2.0 Invalid Amount</button>
               <button class="pill-btn" onclick="loadSample('v1')">v1.0 Timeout</button>
+              <button class="pill-btn" onclick="loadSample('pg16')">PG-16 Obsolete Option</button>
+              <button class="pill-btn" onclick="loadSample('mysql84')">MySQL 8.4 Obsolete Option</button>
+              <button class="pill-btn" onclick="loadSample('pg_nover')">PG Timeout (No Ver)</button>
             </div>
 
             <label for="logs">Log Preview / Paste Logs</label>
             <textarea id="logs" placeholder="Paste raw logs or upload a .log file above..."></textarea>
 
-            <label for="target">App version</label>
-            <input id="target" type="text" placeholder="Auto-detect (e.g. v2.0)" />
+            <label for="software">Software</label>
+            <select id="software">
+              <option value="auto" selected>Auto-detect from logs</option>
+              <option value="demo_app">demo_app (Python AST)</option>
+              <option value="postgresql">PostgreSQL (CLI db_option)</option>
+              <option value="mysql">MySQL (CLI db_option)</option>
+              <option value="redis">Other / Unsupported (CANNOT_COMPARE)</option>
+            </select>
+
+            <label for="target">Target version</label>
+            <input id="target" type="text" placeholder="Auto-detect (e.g. v2.0, pg-16, mysql-8.4)" />
 
             <label for="service">Service (optional)</label>
             <input id="service" type="text" value="payment" placeholder="e.g. payment" />
@@ -363,7 +381,26 @@
       v1: {
         name: "app_v1_timeout.log",
         ver: "v1.0",
+        sw: "demo_app",
         text: "ERROR [app=v1.0] Payment failed user_id=u2: Database connection timed out after 0.2s (in_use=5 of pool_size=5)"
+      },
+      pg16: {
+        name: "pg16_checkpoint_segments.log",
+        ver: "pg-16",
+        sw: "postgresql",
+        text: "2026-12-16 14:10:00 UTC [510] FATAL:  unrecognized configuration parameter \"checkpoint_segments\""
+      },
+      mysql84: {
+        name: "mysql84_query_cache.log",
+        ver: "mysql-8.4",
+        sw: "mysql",
+        text: "2026-12-16T09:15:02.001Z 22 [ERROR] [MY-000067] [Server] unknown variable 'query_cache_size=64M'"
+      },
+      pg_nover: {
+        name: "pg_statement_timeout.log",
+        ver: "",
+        sw: "postgresql",
+        text: "2026-12-16 09:05:00 UTC [108] ERROR:  canceling statement due to statement timeout"
       }
     };
 
@@ -381,6 +418,8 @@
       const s = SAMPLES[key];
       document.getElementById("logs").value = s.text;
       document.getElementById("target").value = s.ver;
+      const swEl = document.getElementById("software");
+      if (swEl) swEl.value = s.sw || "auto";
       document.getElementById("logFileName").textContent = s.name;
     }
 
@@ -400,15 +439,17 @@
       if (!raw_logs) return alert("Please upload a log file, paste logs, or pick a sample.");
 
       const target_version = document.getElementById("target").value.trim() || null;
+      const swVal = document.getElementById("software")?.value || "auto";
+      const software = swVal === "auto" ? null : swVal;
       const mode = document.getElementById("mode").value;
       const out = document.getElementById("output");
-      out.innerHTML = '<div class="res-card">Analyzing logs and checking code compatibility...</div>';
+      out.innerHTML = '<div class="res-card">Ranking root cause and checking version compatibility...</div>';
 
       try {
         const resp = await fetch("/analyze", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ raw_logs, target_version, top_k: 3, mode })
+          body: JSON.stringify({ raw_logs, software, target_version, top_k: 3, mode })
         });
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.detail || "Analysis failed");
@@ -421,15 +462,41 @@
           if (btn) btn.click();
         };
 
+        const renderRootCauseCard = (rc, sw) => {
+          if (!rc) return '';
+          const confPct = Math.round((Number(rc.confidence) || 0) * 100);
+          const cands = rc.ranked_candidates || [];
+          const topCand = cands[0] || {};
+          const evItems = (topCand.evidence_for || []).slice(0, 3).map(e => `<li>${esc(e)}</li>`).join('');
+          const rankRows = cands.slice(0, 3).map((c, idx) =>
+            `<div class="rc-rank-row"><span>#${idx + 1} <strong>${esc(c.cause_class)}</strong></span><span>score ${Number(c.score || 0).toFixed(2)}</span></div>`
+          ).join('');
+          const abstainNote = rc.abstained
+            ? `<div class="rc-meta" style="color:#b45309;"><strong>Abstained (unknown):</strong> Evidence did not cross the confidence threshold; manual triage advised.</div>`
+            : '';
+          return `
+            <div class="res-card accent-purple">
+              <div class="res-label">1. Root-Cause Diagnosis (${esc(sw || 'generic')})</div>
+              <div class="res-val">${esc(rc.top_cause_class)} <span style="font-size:0.88rem;color:#475569;font-weight:600;">(${confPct}% confidence)</span></div>
+              ${abstainNote}
+              ${evItems ? `<ul class="rc-ev-list">${evItems}</ul>` : ''}
+              ${rankRows ? `<div style="margin-top:8px;">${rankRows}</div>` : ''}
+            </div>`;
+        };
+
+        const rcHtml = renderRootCauseCard(data.root_cause_analysis, data.detected_software);
+
         if (data.status === 'needs_user_choice') {
           const found = (data.detected_version && data.detected_version.versions_found) || [];
-          const choices = found.length ? found : ['v1.0', 'v2.0'];
+          let choices = found.length ? found : ['v1.0', 'v2.0'];
+          if (!found.length && data.detected_software === 'postgresql') choices = ['pg-14', 'pg-16'];
+          if (!found.length && data.detected_software === 'mysql') choices = ['mysql-8.0', 'mysql-8.4'];
           const btns = choices.map((v) =>
             `<button type="button" class="chip-btn" style="margin-right:6px;margin-top:8px;" onclick="selectVersionAndRun('${esc(v)}')">${esc(v)}</button>`
           ).join('');
-          out.innerHTML = `
+          out.innerHTML = rcHtml + `
             <div class="warn-banner">
-              <div><strong>Target version required:</strong> ${esc(data.message || 'Please select an app version to run compatibility gating.')}</div>
+              <div><strong>Target version required for fix verification:</strong> ${esc(data.message || 'Please select a version to run compatibility gating.')}</div>
               <div>${btns}</div>
             </div>`;
           return;
@@ -437,37 +504,34 @@
 
         const recs = data.recommendations || [];
         if (!recs.length) {
-          out.innerHTML = '<div class="warn-banner">No matching historical incidents found in the knowledge base.</div>';
+          out.innerHTML = rcHtml + '<div class="warn-banner">No matching historical incidents found in the knowledge base.</div>';
           return;
         }
 
         const top = recs[0];
         const lowConf = top.retrieval_score < 0.015;
-        let html = "";
+        let html = rcHtml;
 
         if (lowConf) {
           html += `<div class="warn-banner">Low-confidence match (score ${top.retrieval_score}): This log may belong to an unknown app not yet in the knowledge base.</div>`;
         }
 
+        const gateMethodTag = top.gate_method ? ` [${esc(top.gate_method)}]` : '';
         html += `
-          <div class="res-card accent-purple">
-            <div class="res-label">Likely root cause</div>
-            <div class="res-val">${top.root_cause || top.symptom}</div>
-          </div>
-
           <div class="res-card accent-blue">
-            <div class="res-label">Most similar past incident</div>
-            <div class="res-val">${top.incident_id} (version ${top.source_version}), score ${top.retrieval_score}</div>
+            <div class="res-label">2. Most similar past incident (${esc(top.software || data.detected_software || 'demo_app')})</div>
+            <div class="res-val">${esc(top.incident_id)} (version ${esc(top.source_version)}), score ${top.retrieval_score}</div>
+            <div class="rc-meta">${esc(top.root_cause || top.symptom)}</div>
           </div>
 
-          <div class="verdict-box ${top.gate_verdict}">
+          <div class="verdict-box ${esc(top.gate_verdict)}">
             <div class="verdict-head">
-              <span class="res-label" style="margin:0;">Old fix from ${top.incident_id}</span>
-              <span class="badge ${top.gate_verdict}">${top.gate_verdict.replace("_", " ")}</span>
+              <span class="res-label" style="margin:0;">3. Old fix from ${esc(top.incident_id)}</span>
+              <span class="badge ${esc(top.gate_verdict)}">${esc(top.gate_verdict).replaceAll("_", " ")}</span>
             </div>
-            <div class="res-val">${top.fix_text}</div>
-            <div class="evidence-title">Evidence from the version comparison (${top.source_version} &rarr; ${data.target_version})</div>
-            <div class="evidence-text">${top.gate_reason}</div>
+            <div class="res-val">${esc(top.fix_text)}</div>
+            <div class="evidence-title">Evidence from version comparison (${esc(top.source_version)} &rarr; ${esc(data.target_version)})${gateMethodTag}</div>
+            <div class="evidence-text">${esc(top.gate_reason)}</div>
             <div class="disclaimer">Suggestion only. A person reviews it before applying.</div>
           </div>
         `;

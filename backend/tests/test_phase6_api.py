@@ -89,3 +89,13 @@ def test_db_versions_and_compare_db_options_endpoints():
     cdata = cresp.json()
     assert "checkpoint_segments" in cdata["diff"]["removed"]
     assert cdata["gate_result"]["verdict"] == "OBSOLETE"
+
+
+def test_frontend_index_contains_root_cause_and_db_controls():
+    resp = client.get("/")
+    assert resp.status_code == 200
+    body = resp.text
+    assert 'id="software"' in body
+    assert "PG-16 Obsolete Option" in body
+    assert "MySQL 8.4 Obsolete Option" in body
+    assert "renderRootCauseCard" in body
