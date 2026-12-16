@@ -6,18 +6,24 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from backend.src.change_diff import compute_zip_diff
+from backend.src.db_options import diff_db_options, list_available_db_versions
 from backend.src.gate import evaluate_fix_compatibility
 from backend.src.pipeline import analyze_incident
+from backend.src.version_gate_v2 import evaluate_version_gate
 
-app = FastAPI(title="incident-fix-check API", version="0.1.0")
+app = FastAPI(title="incident-fix-check API", version="0.2.0")
 FRONTEND_INDEX = Path(__file__).resolve().parents[2] / "frontend" / "index.html"
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
 
 class AnalyzeRequest(BaseModel):
-    raw_logs: str = Field(..., min_length=1, description="Raw application log lines")
+    raw_logs: str = Field(..., min_length=1, description="Raw application or database log lines")
+    software: str | None = Field(
+        default=None,
+        description="Optional software override: auto, demo_app, postgresql, mysql, or custom",
+    )
     target_version: str | None = Field(
-        default=None, description="Optional target version override (e.g. 'v2.0')"
+        default=None, description="Optional target version override (e.g. 'v2.0', 'pg-16', 'mysql-8.4')"
     )
     top_k: int = Field(default=3, ge=1, le=10)
     mode: str = Field(default="hybrid", pattern="^(bm25|vector|hybrid)$")
@@ -26,6 +32,13 @@ class AnalyzeRequest(BaseModel):
 class UploadAnalyzeRequest(BaseModel):
     old_zip_b64: str = Field(..., min_length=1)
     new_zip_b64: str = Field(..., min_length=1)
+    fix_dependencies: list[str] = Field(default_factory=list)
+
+
+class CompareDbOptionsRequest(BaseModel):
+    software: str = Field(..., min_length=1, description="postgresql or mysql")
+    from_version: str = Field(..., min_length=1)
+    to_version: str = Field(..., min_length=1)
     fix_dependencies: list[str] = Field(default_factory=list)
 
 
@@ -39,6 +52,33 @@ def health() -> dict:
     return {"status": "ok"}
 
 
+@app.get("/db-versions")
+def db_versions() -> dict:
+    return {
+        "demo_app": ["v1.0", "v2.0"],
+        "postgresql": list_available_db_versions("postgresql"),
+        "mysql": list_available_db_versions("mysql"),
+    }
+
+
+@app.post("/compare-db-options")
+def compare_db_options(req: CompareDbOptionsRequest) -> dict:
+    diff = diff_db_options(req.software, req.from_version, req.to_version)
+    gate_result = None
+    if req.fix_dependencies:
+        ugate = evaluate_version_gate(
+            software=req.software,
+            from_version=req.from_version,
+            to_version=req.to_version,
+            dependencies=req.fix_dependencies,
+        )
+        gate_result = ugate.to_dict()
+    return {
+        "diff": diff,
+        "gate_result": gate_result,
+    }
+
+
 @app.post("/analyze")
 def analyze(req: AnalyzeRequest) -> dict:
     return analyze_incident(
@@ -46,6 +86,7 @@ def analyze(req: AnalyzeRequest) -> dict:
         target_version=req.target_version,
         top_k=req.top_k,
         mode=req.mode,
+        software=req.software,
     )
 
 
