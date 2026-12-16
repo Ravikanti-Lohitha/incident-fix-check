@@ -25,7 +25,7 @@ def test_unified_gate_routes_postgresql_mysql_demo_app_and_unsupported():
         software="demo_app",
         from_version="v1.0",
         to_version="v2.0",
-        dependencies=["config_key:DB_TIMEOUT@backend/app/config.py"],
+        dependencies=["config_key:DB_TIMEOUT@demo_app/app/config.py"],
     )
     assert demo.verdict == "OBSOLETE"
     assert demo.method == "ast_symbol_diff"

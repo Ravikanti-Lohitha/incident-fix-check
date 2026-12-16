@@ -7,10 +7,10 @@ RC-05,dev,mysql,db_lock,mysql:8.0,mysql-8.0,mysql-8.0,innodb_two_session_deadloc
 RC-06,dev,mysql,invalid_input,mysql:8.0,mysql-5.7,mysql-8.0,removed_query_cache_size_option,INC-022,db_option:query_cache_size@mysql,False,eval/real_software_logs/RC-06.log
 RC-07,dev,mysql,missing_field,mysql:8.0,mysql-8.0,mysql-8.0,strict_mode_missing_default_field,INC-024,db_option:sql_mode@mysql,True,eval/real_software_logs/RC-07.log
 RC-08,dev,mysql,unknown,mysql:8.0,mysql-8.0,mysql-8.0,custom_opaque_plugin_notice,NONE,,False,eval/real_software_logs/RC-08.log
-RC-09,dev,demo_app,pool_exhaustion,demo_app,v2.0,v2.0,concurrent_pool_cap_saturation,INC-010,config_key:MAX_POOL_CAP@backend/app/config.py,True,eval/real_software_logs/RC-09.log
-RC-10,dev,demo_app,missing_file,demo_app,v2.0,v2.0,missing_audit_directory,INC-007,config_key:LOG_FILE@backend/app/config.py,True,eval/real_software_logs/RC-10.log
-RC-11,dev,demo_app,db_lock,demo_app,v1.0,v1.0,sqlite_concurrent_write_lock,INC-006,config_key:DB_TIMEOUT@backend/app/config.py,False,eval/real_software_logs/RC-11.log
-RC-12,dev,demo_app,invalid_input,demo_app,v1.0,v1.0,negative_payment_amount,INC-004,route:/pay@backend/app/main.py,True,eval/real_software_logs/RC-12.log
+RC-09,dev,demo_app,pool_exhaustion,demo_app,v2.0,v2.0,concurrent_pool_cap_saturation,INC-010,config_key:MAX_POOL_CAP@demo_app/app/config.py,True,eval/real_software_logs/RC-09.log
+RC-10,dev,demo_app,missing_file,demo_app,v2.0,v2.0,missing_audit_directory,INC-007,config_key:LOG_FILE@demo_app/app/config.py,True,eval/real_software_logs/RC-10.log
+RC-11,dev,demo_app,db_lock,demo_app,v1.0,v1.0,sqlite_concurrent_write_lock,INC-006,config_key:DB_TIMEOUT@demo_app/app/config.py,False,eval/real_software_logs/RC-11.log
+RC-12,dev,demo_app,invalid_input,demo_app,v1.0,v1.0,negative_payment_amount,INC-004,route:/pay@demo_app/app/main.py,True,eval/real_software_logs/RC-12.log
 RC-13,test,postgresql,pool_exhaustion,postgres:16-alpine,pg-14,pg-16,superuser_reserved_slots_full,INC-012,db_option:max_connections@postgresql,True,eval/real_software_logs/RC-13.log
 RC-14,test,postgresql,timeout,postgres:16-alpine,pg-14,pg-16,reporting_query_statement_timeout,INC-014,db_option:statement_timeout@postgresql,True,eval/real_software_logs/RC-14.log
 RC-15,test,postgresql,missing_file,postgres:16-alpine,pg-14,pg-16,missing_tablespace_directory,INC-016,db_option:archive_mode@postgresql,True,eval/real_software_logs/RC-15.log
@@ -26,6 +26,6 @@ RC-24,test,mysql,invalid_input,mysql:8.4,mysql-8.0,mysql-8.4,removed_default_aut
 RC-25,test,mysql,missing_field,mysql:8.4,mysql-8.0,mysql-8.4,insert_missing_non_null_currency,INC-024,db_option:sql_mode@mysql,True,eval/real_software_logs/RC-25.log
 RC-26,test,mysql,permission_or_auth,mysql:8.4,mysql-8.0,mysql-8.4,host_subnet_access_denied,INC-027,db_option:max_connections@mysql,True,eval/real_software_logs/RC-26.log
 RC-27,test,mysql,unknown,mysql:8.4,mysql-8.4,mysql-8.4,unclassified_scheduler_event_code,NONE,,False,eval/real_software_logs/RC-27.log
-RC-28,test,demo_app,timeout,demo_app,v1.0,v2.0,db_connect_timeout_exceeded,INC-001,config_key:DB_TIMEOUT@backend/app/config.py,False,eval/real_software_logs/RC-28.log
-RC-29,test,demo_app,missing_field,demo_app,v2.0,v2.0,payload_missing_currency_field,INC-005,route:/pay@backend/app/main.py,True,eval/real_software_logs/RC-29.log
+RC-28,test,demo_app,timeout,demo_app,v1.0,v2.0,db_connect_timeout_exceeded,INC-001,config_key:DB_TIMEOUT@demo_app/app/config.py,False,eval/real_software_logs/RC-28.log
+RC-29,test,demo_app,missing_field,demo_app,v2.0,v2.0,payload_missing_currency_field,INC-005,route:/pay@demo_app/app/main.py,True,eval/real_software_logs/RC-29.log
 RC-30,test,demo_app,unknown,demo_app,v2.0,v2.0,unclassified_internal_worker_code,NONE,,False,eval/real_software_logs/RC-30.log

@@ -218,7 +218,7 @@
     "fix_summary": "Grant write permissions on audit log directory to service user",
     "fix_steps": "1. Update file ownership and chmod 0640 on audit log path.",
     "dependencies": [
-      "config_key:LOG_FILE@backend/app/config.py"
+      "config_key:LOG_FILE@demo_app/app/config.py"
     ]
   }
 ]
