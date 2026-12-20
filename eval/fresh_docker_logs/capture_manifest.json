@@ -1,0 +1,130 @@
+[
+  {
+    "slot_id": "FRESH-01",
+    "software": "postgresql",
+    "docker_image": "postgres:16-alpine",
+    "scenario": "pg_role_conn_limit",
+    "line_count": 60,
+    "client_last_line": "psql: error: connection to server at \"127.0.0.1\", port 5432 failed: FATAL:  too many connections for role \"svc_worker\""
+  },
+  {
+    "slot_id": "FRESH-02",
+    "software": "postgresql",
+    "docker_image": "postgres:16-alpine",
+    "scenario": "pg_idle_in_tx_timeout",
+    "line_count": 72,
+    "client_last_line": "connection to server was lost"
+  },
+  {
+    "slot_id": "FRESH-03",
+    "software": "postgresql",
+    "docker_image": "postgres:16-alpine",
+    "scenario": "pg_copy_missing_csv",
+    "line_count": 63,
+    "client_last_line": "HINT:  COPY FROM instructs the PostgreSQL server process to read a file. You may want a client-side facility such as psql's \\copy."
+  },
+  {
+    "slot_id": "FRESH-04",
+    "software": "postgresql",
+    "docker_image": "postgres:16-alpine",
+    "scenario": "pg_nowait_row_lock",
+    "line_count": 61,
+    "client_last_line": "ERROR:  could not obtain lock on row in relation \"orders_fx\""
+  },
+  {
+    "slot_id": "FRESH-05",
+    "software": "postgresql",
+    "docker_image": "postgres:16-alpine",
+    "scenario": "pg_invalid_int_syntax",
+    "line_count": 63,
+    "client_last_line": "                    ^"
+  },
+  {
+    "slot_id": "FRESH-06",
+    "software": "postgresql",
+    "docker_image": "postgres:16-alpine",
+    "scenario": "pg_null_not_null_insert",
+    "line_count": 63,
+    "client_last_line": "DETAIL:  Failing row contains (1, null)."
+  },
+  {
+    "slot_id": "FRESH-07",
+    "software": "postgresql",
+    "docker_image": "postgres:16-alpine",
+    "scenario": "pg_role_create_denied",
+    "line_count": 63,
+    "client_last_line": "                     ^"
+  },
+  {
+    "slot_id": "FRESH-08",
+    "software": "postgresql",
+    "docker_image": "postgres:16-alpine",
+    "scenario": "pg_unique_violation",
+    "line_count": 63,
+    "client_last_line": "DETAIL:  Key (sku)=(SKU-100) already exists."
+  },
+  {
+    "slot_id": "FRESH-09",
+    "software": "mysql",
+    "docker_image": "mysql:8.4",
+    "scenario": "mysql_max_user_conns",
+    "line_count": 48,
+    "client_last_line": "ERROR 1226 (42000): User 'worker_fx' has exceeded the 'max_user_connections' resource (current value: 1)"
+  },
+  {
+    "slot_id": "FRESH-10",
+    "software": "mysql",
+    "docker_image": "mysql:8.0",
+    "scenario": "mysql_idle_disconnect",
+    "line_count": 51,
+    "client_last_line": "ERROR 4031 (HY000) at line 3: The client was disconnected by the server because of inactivity. See wait_timeout and interactive_timeout for configuring this behavior."
+  },
+  {
+    "slot_id": "FRESH-11",
+    "software": "mysql",
+    "docker_image": "mysql:8.4",
+    "scenario": "mysql_load_missing_file",
+    "line_count": 48,
+    "client_last_line": "ERROR 13 (HY000) at line 1: Can't get stat of '/var/lib/mysql-files/nonexistent_batch_load.csv' (OS errno 2 - No such file or directory)"
+  },
+  {
+    "slot_id": "FRESH-12",
+    "software": "mysql",
+    "docker_image": "mysql:8.4",
+    "scenario": "mysql_nowait_row_lock",
+    "line_count": 48,
+    "client_last_line": "ERROR 3572 (HY000) at line 1: Statement aborted because lock(s) could not be acquired immediately and NOWAIT is set."
+  },
+  {
+    "slot_id": "FRESH-13",
+    "software": "mysql",
+    "docker_image": "mysql:8.0",
+    "scenario": "mysql_invalid_int",
+    "line_count": 49,
+    "client_last_line": "ERROR 1366 (HY000) at line 1: Incorrect integer value: 'bad_int' for column 'qty' at row 1"
+  },
+  {
+    "slot_id": "FRESH-14",
+    "software": "mysql",
+    "docker_image": "mysql:8.4",
+    "scenario": "mysql_null_not_null",
+    "line_count": 48,
+    "client_last_line": "ERROR 1048 (23000) at line 1: Column 'tax_code' cannot be null"
+  },
+  {
+    "slot_id": "FRESH-15",
+    "software": "mysql",
+    "docker_image": "mysql:8.0",
+    "scenario": "mysql_cmd_denied",
+    "line_count": 49,
+    "client_last_line": "ERROR 1142 (42000) at line 1: DELETE command denied to user 'reader_fx'@'127.0.0.1' for table 'ledger_fx'"
+  },
+  {
+    "slot_id": "FRESH-16",
+    "software": "mysql",
+    "docker_image": "mysql:8.0",
+    "scenario": "mysql_dup_entry",
+    "line_count": 49,
+    "client_last_line": "ERROR 1062 (23000) at line 1: Duplicate entry 'SKU-100' for key 'skus_fx.PRIMARY'"
+  }
+]

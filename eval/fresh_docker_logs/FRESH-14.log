@@ -1,0 +1,49 @@
+2026-12-20 14:20:30+00:00 [Note] [Entrypoint]: Entrypoint script for MySQL Server 8.4.13.1-1.el9 started.
+2026-12-20 14:20:31+00:00 [Note] [Entrypoint]: Switching to dedicated user 'mysql'
+2026-12-20 14:20:31+00:00 [Note] [Entrypoint]: Entrypoint script for MySQL Server 8.4.13.1-1.el9 started.
+2026-12-20 14:20:31+00:00 [Note] [Entrypoint]: Initializing database files
+2026-12-20 14:20:33+00:00 [Note] [Entrypoint]: Database files initialized
+2026-12-20 14:20:33+00:00 [Note] [Entrypoint]: Starting temporary server
+2026-12-20 14:20:34+00:00 [Note] [Entrypoint]: Temporary server started.
+'/var/lib/mysql/mysql.sock' -> '/var/run/mysqld/mysqld.sock'
+
+2026-12-20 14:20:35+00:00 [Note] [Entrypoint]: Stopping temporary server
+2026-12-20 14:20:36+00:00 [Note] [Entrypoint]: Temporary server stopped
+
+2026-12-20 14:20:36+00:00 [Note] [Entrypoint]: MySQL init process done. Ready for start up.
+
+
+2026-12-20T14:20:31.356867Z 0 [System] [MY-015017] [Server] MySQL Server Initialization - start.
+2026-12-20T14:20:31.358136Z 0 [System] [MY-013169] [Server] /usr/sbin/mysqld (mysqld 8.4.13) initializing of server in progress as process 86
+2026-12-20T14:20:31.358137Z 0 [System] [MY-015150] [Server] Server version with update: '8.4.13.1'
+2026-12-20T14:20:31.362809Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+2026-12-20T14:20:31.504323Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+2026-12-20T14:20:32.017964Z 6 [Warning] [MY-010453] [Server] root@localhost is created with an empty password ! Please consider switching off the --initialize-insecure option.
+2026-12-20T14:20:33.396022Z 0 [System] [MY-015018] [Server] MySQL Server Initialization - end.
+2026-12-20T14:20:33.434516Z 0 [System] [MY-015015] [Server] MySQL Server - start.
+2026-12-20T14:20:33.662206Z 0 [System] [MY-010116] [Server] /usr/sbin/mysqld (mysqld 8.4.13) starting as process 133
+2026-12-20T14:20:33.662209Z 0 [System] [MY-015150] [Server] Server version with update: '8.4.13.1'
+2026-12-20T14:20:33.680255Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+2026-12-20T14:20:33.830602Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+2026-12-20T14:20:34.045626Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+2026-12-20T14:20:34.045663Z 0 [System] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+2026-12-20T14:20:34.047380Z 0 [Warning] [MY-011810] [Server] Insecure configuration for --pid-file: Location '/var/run/mysqld' in the path is accessible to all OS users. Consider choosing a different directory.
+2026-12-20T14:20:34.069367Z 0 [System] [MY-011323] [Server] X Plugin ready for connections. Socket: /var/run/mysqld/mysqlx.sock
+2026-12-20T14:20:34.069451Z 0 [System] [MY-010931] [Server] /usr/sbin/mysqld: ready for connections. Version: '8.4.13'  socket: '/var/run/mysqld/mysqld.sock'  port: 0  MySQL Community Server - GPL.
+2026-12-20T14:20:35.463101Z 10 [System] [MY-013172] [Server] Received SHUTDOWN from user root. Shutting down mysqld (Version: 8.4.13).
+2026-12-20T14:20:36.449339Z 0 [System] [MY-010910] [Server] /usr/sbin/mysqld: Shutdown complete (mysqld 8.4.13)  MySQL Community Server - GPL.
+2026-12-20T14:20:36.449353Z 0 [System] [MY-015016] [Server] MySQL Server - end.
+2026-12-20T14:20:36.481652Z 0 [System] [MY-015015] [Server] MySQL Server - start.
+2026-12-20T14:20:36.705958Z 0 [System] [MY-010116] [Server] /usr/sbin/mysqld (mysqld 8.4.13) starting as process 1
+2026-12-20T14:20:36.705963Z 0 [System] [MY-015150] [Server] Server version with update: '8.4.13.1'
+2026-12-20T14:20:36.710896Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+2026-12-20T14:20:36.858993Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+2026-12-20T14:20:37.047873Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+2026-12-20T14:20:37.047931Z 0 [System] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+2026-12-20T14:20:37.050046Z 0 [Warning] [MY-011810] [Server] Insecure configuration for --pid-file: Location '/var/run/mysqld' in the path is accessible to all OS users. Consider choosing a different directory.
+2026-12-20T14:20:37.069176Z 0 [System] [MY-011323] [Server] X Plugin ready for connections. Bind-address: '::' port: 33060, socket: /var/run/mysqld/mysqlx.sock
+2026-12-20T14:20:37.069295Z 0 [System] [MY-010931] [Server] /usr/sbin/mysqld: ready for connections. Version: '8.4.13'  socket: '/var/run/mysqld/mysqld.sock'  port: 3306  MySQL Community Server - GPL.
+
+mysql: [Warning] Using a password on the command line interface can be insecure.
+ERROR 1048 (23000) at line 1: Column 'tax_code' cannot be null
+
