@@ -27,3 +27,18 @@
 
 ## Raw Results
 Per-case CSV saved at `eval/results_fresh/fresh_rc_v2_frozen_results.csv`.
+
+## Confirmed Bug Addendum (`422` Substring in ISO Timestamps)
+
+Read-only inspection of `FRESH-09` and `FRESH-12` confirmed that the residual `missing_field (0.35)` candidate surviving `bonus_mode="v2"` came from bare `422` matching microseconds inside healthy MySQL startup timestamps:
+
+- **`FRESH-09` (43 non-blank lines, `first_err_idx=22`):** `2026-12-20T14:19:29.893422Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.` (`token='422'`)
+- **`FRESH-12` (43 non-blank lines, `first_err_idx=35`):** `2026-12-20T14:20:15.627422Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.` (`token='422'`)
+
+In `rc-v2-frozen` (`backend/src/root_cause.py`), `_CLASS_PATTERNS["missing_field"]` checks bare `422` without word-boundary or HTTP-status context, `infer_cause_class` checks `"422" in lower`, and both `_is_fault_line` and Signal 3 scan raw lines including timestamps and metadata headers (also exposing `_ERROR_MARKER_RE`'s `500`/`503` tokens). This shifted the window split early to `(22, 21)` on `FRESH-09` and `(35, 8)` on `FRESH-12`, and pulled `unknown` confidence down to `0.38`.
+
+### `bonus_mode="v1"` Top-3 Candidates on the 3 Cases Lost Under `v2`
+
+- **`FRESH-05` (`invalid_input`):** `[('unknown', 0.4, []), ('permission_or_auth', 0.25, ['INC-026']), ('invalid_input', 0.12, ['INC-004'])]`
+- **`FRESH-14` (`missing_field`):** `[('unknown', 0.39, []), ('missing_field', 0.3, ['INC-023', 'INC-024']), ('pool_exhaustion', 0.12, ['INC-010'])]`
+- **`FRESH-15` (`permission_or_auth`):** `[('unknown', 0.39, []), ('permission_or_auth', 0.3, ['INC-027', 'INC-026']), ('missing_field', 0.08, ['INC-011'])]`
