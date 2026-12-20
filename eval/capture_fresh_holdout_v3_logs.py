@@ -39,7 +39,14 @@ def _wait_ready(fn, label: str, limit_s: int, step_s: float) -> None:
 def _capture_pg(cname: str, scenario: str) -> str:
     chunks: list[str] = []
     if scenario == "pg_db_connection_limit":
-        _pg_exec(cname, "CREATE ROLE svc_hx LOGIN PASSWORD 'pw'; CREATE DATABASE holdout_db; ALTER DATABASE holdout_db CONNECTION LIMIT 1;")
+        for stmt in (
+            "CREATE ROLE svc_hx LOGIN PASSWORD 'pw';",
+            "CREATE DATABASE holdout_db;",
+            "ALTER DATABASE holdout_db CONNECTION LIMIT 1;",
+        ):
+            r = _pg_exec(cname, stmt)
+            if r.returncode != 0:
+                raise RuntimeError(f"PG setup failed for {stmt!r}: {r.stderr}")
         bg = subprocess.Popen(
             ["docker", "exec", "-e", "PGPASSWORD=pw", cname, "psql", "-h", "127.0.0.1", "-U", "svc_hx", "-d", "holdout_db", "-c", "SELECT pg_sleep(5);"],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
@@ -48,6 +55,8 @@ def _capture_pg(cname: str, scenario: str) -> str:
         fg = _pg_exec(cname, "SELECT 1;", user="svc_hx", pw="pw", db="holdout_db")
         chunks += [fg.stdout, fg.stderr]
         bg.communicate(timeout=20)
+        if "too many connections" not in (fg.stderr or "").lower():
+            raise RuntimeError(f"Expected 53300 too many connections in FRESH-17, got: {fg.stderr!r}")
     elif scenario == "pg_idle_session_timeout":
         p = subprocess.Popen(
             ["docker", "exec", "-i", "-e", "PGPASSWORD=secret", cname, "psql", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"],
@@ -114,8 +123,16 @@ def _capture_mysql(cname: str, scenario: str) -> str:
         chunks += [fg.stdout, fg.stderr]
         bg.communicate(timeout=20)
     elif scenario == "mysql_max_execution_time_exceeded":
-        fg = _my_exec(cname, "SELECT /*+ MAX_EXECUTION_TIME(100) */ BENCHMARK(100000000, SHA2('holdout_timeout', 512));")
+        _my_exec(cname, "CREATE TABLE testdb.t_hx(id int); INSERT INTO testdb.t_hx VALUES (1),(2),(3),(4),(5),(6),(7),(8),(9),(10);")
+        fg = _my_exec(
+            cname,
+            "SET SESSION max_execution_time = 100; "
+            "SELECT COUNT(*) FROM testdb.t_hx a, testdb.t_hx b, testdb.t_hx c, testdb.t_hx d, testdb.t_hx e, testdb.t_hx f, testdb.t_hx g "
+            "WHERE SHA2(CONCAT(a.id,b.id,c.id,d.id,e.id,f.id,g.id), 512) = 'never';",
+        )
         chunks += [fg.stdout, fg.stderr]
+        if "3024" not in (fg.stderr or ""):
+            raise RuntimeError(f"Expected MySQL 3024 timeout in FRESH-26, got: {fg.stderr!r}")
     elif scenario == "mysql_missing_plugin_library":
         fg = _my_exec(cname, "INSTALL PLUGIN missing_audit SONAME 'nonexistent_audit_plugin.so';")
         chunks += [fg.stdout, fg.stderr]
