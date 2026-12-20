@@ -1,0 +1,34 @@
+name: Capture Fresh Docker Logs (FRESH-01..FRESH-16)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  capture-fresh-logs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Verify Docker environment
+        run: python -m eval.capture_fresh_docker_logs --check-env
+
+      - name: Run fresh PostgreSQL and MySQL fault captures
+        run: python -m eval.capture_fresh_docker_logs --run-docker
+
+      - name: Commit and push fresh captured logs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f eval/fresh_docker_logs/
+          git diff --staged --quiet || git commit -m "Fresh batch: Capture FRESH-01..FRESH-16 real PostgreSQL & MySQL logs"
+          git push origin HEAD:main

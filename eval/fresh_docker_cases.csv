@@ -1,0 +1,17 @@
+slot_id,software,docker_image,scenario,cause_class,overlap_note
+FRESH-01,postgresql,postgres:16-alpine,pg_role_conn_limit,pool_exhaustion,new_mechanism_vs_INC-012
+FRESH-02,postgresql,postgres:16-alpine,pg_idle_in_tx_timeout,timeout,new_mechanism_vs_INC-014
+FRESH-03,postgresql,postgres:16-alpine,pg_copy_missing_csv,missing_file,new_mechanism_vs_INC-016
+FRESH-04,postgresql,postgres:16-alpine,pg_nowait_row_lock,db_lock,new_mechanism_vs_INC-018
+FRESH-05,postgresql,postgres:16-alpine,pg_invalid_int_syntax,invalid_input,new_mechanism_vs_INC-021
+FRESH-06,postgresql,postgres:16-alpine,pg_null_not_null_insert,missing_field,same_constraint_family_as_INC-023_new_table_col
+FRESH-07,postgresql,postgres:16-alpine,pg_role_create_denied,permission_or_auth,new_mechanism_vs_INC-025_INC-026
+FRESH-08,postgresql,postgres:16-alpine,pg_unique_violation,unknown,out_of_taxonomy_negative_control
+FRESH-09,mysql,mysql:8.4,mysql_max_user_conns,pool_exhaustion,new_mechanism_vs_INC-013
+FRESH-10,mysql,mysql:8.0,mysql_idle_disconnect,timeout,new_mechanism_vs_INC-015
+FRESH-11,mysql,mysql:8.4,mysql_load_missing_file,missing_file,new_mechanism_vs_INC-017
+FRESH-12,mysql,mysql:8.4,mysql_nowait_row_lock,db_lock,new_mechanism_vs_INC-019_INC-020
+FRESH-13,mysql,mysql:8.0,mysql_invalid_int,invalid_input,new_mechanism_vs_INC-022
+FRESH-14,mysql,mysql:8.4,mysql_null_not_null,missing_field,new_error_code_1048_vs_INC-024_1364
+FRESH-15,mysql,mysql:8.0,mysql_cmd_denied,permission_or_auth,new_mechanism_vs_INC-027
+FRESH-16,mysql,mysql:8.0,mysql_dup_entry,unknown,out_of_taxonomy_negative_control
