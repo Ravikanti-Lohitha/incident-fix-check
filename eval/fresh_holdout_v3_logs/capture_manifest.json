@@ -1,0 +1,130 @@
+[
+  {
+    "slot_id": "FRESH-17",
+    "software": "postgresql",
+    "docker_image": "postgres:16",
+    "scenario": "pg_db_connection_limit",
+    "line_count": 61,
+    "client_last_line": "psql: error: connection to server at \"127.0.0.1\", port 5432 failed: FATAL:  role \"svc_hx\" does not exist"
+  },
+  {
+    "slot_id": "FRESH-18",
+    "software": "postgresql",
+    "docker_image": "postgres:16",
+    "scenario": "pg_idle_session_timeout",
+    "line_count": 69,
+    "client_last_line": "connection to server was lost"
+  },
+  {
+    "slot_id": "FRESH-19",
+    "software": "postgresql",
+    "docker_image": "postgres:16",
+    "scenario": "pg_missing_extension_control_file",
+    "line_count": 63,
+    "client_last_line": "HINT:  The extension must first be installed on the system where PostgreSQL is running."
+  },
+  {
+    "slot_id": "FRESH-20",
+    "software": "postgresql",
+    "docker_image": "postgres:16",
+    "scenario": "pg_two_session_deadlock",
+    "line_count": 87,
+    "client_last_line": "COMMIT"
+  },
+  {
+    "slot_id": "FRESH-21",
+    "software": "postgresql",
+    "docker_image": "postgres:16",
+    "scenario": "pg_varchar_length_overflow",
+    "line_count": 59,
+    "client_last_line": "ERROR:  value too long for type character varying(4)"
+  },
+  {
+    "slot_id": "FRESH-22",
+    "software": "postgresql",
+    "docker_image": "postgres:16",
+    "scenario": "pg_undefined_column_insert",
+    "line_count": 61,
+    "client_last_line": "^"
+  },
+  {
+    "slot_id": "FRESH-23",
+    "software": "postgresql",
+    "docker_image": "postgres:16",
+    "scenario": "pg_invalid_auth_role_missing",
+    "line_count": 58,
+    "client_last_line": "psql: error: connection to server at \"127.0.0.1\", port 5432 failed: FATAL:  role \"ghost_svc_hx\" does not exist"
+  },
+  {
+    "slot_id": "FRESH-24",
+    "software": "postgresql",
+    "docker_image": "postgres:16",
+    "scenario": "pg_foreign_key_violation",
+    "line_count": 61,
+    "client_last_line": "DETAIL:  Key (order_id)=(999) is not present in table \"orders_hx\"."
+  },
+  {
+    "slot_id": "FRESH-25",
+    "software": "mysql",
+    "docker_image": "mysql:8.0",
+    "scenario": "mysql_global_max_user_connections",
+    "line_count": 49,
+    "client_last_line": "ERROR 1203 (42000): User svc_hx already has more than 'max_user_connections' active connections"
+  },
+  {
+    "slot_id": "FRESH-26",
+    "software": "mysql",
+    "docker_image": "mysql:8.0",
+    "scenario": "mysql_max_execution_time_exceeded",
+    "line_count": 51,
+    "client_last_line": "mysql: [Warning] Using a password on the command line interface can be insecure."
+  },
+  {
+    "slot_id": "FRESH-27",
+    "software": "mysql",
+    "docker_image": "mysql:8.0",
+    "scenario": "mysql_missing_plugin_library",
+    "line_count": 49,
+    "client_last_line": "ERROR 1126 (HY000) at line 1: Can't open shared library '/usr/lib64/mysql/plugin/nonexistent_audit_plugin.so' (errno: 0 /usr/lib64/mysql/plugin/nonexistent_audit_plugin.so: cannot open shared object file: No such file or directory)"
+  },
+  {
+    "slot_id": "FRESH-28",
+    "software": "mysql",
+    "docker_image": "mysql:8.0",
+    "scenario": "mysql_innodb_deadlock",
+    "line_count": 57,
+    "client_last_line": "ERROR 1213 (40001) at line 1: Deadlock found when trying to get lock; try restarting transaction"
+  },
+  {
+    "slot_id": "FRESH-29",
+    "software": "mysql",
+    "docker_image": "mysql:8.0",
+    "scenario": "mysql_data_too_long_varchar",
+    "line_count": 49,
+    "client_last_line": "ERROR 1406 (22001) at line 1: Data too long for column 'country_code' at row 1"
+  },
+  {
+    "slot_id": "FRESH-30",
+    "software": "mysql",
+    "docker_image": "mysql:8.0",
+    "scenario": "mysql_unknown_column_insert",
+    "line_count": 49,
+    "client_last_line": "ERROR 1054 (42S22) at line 1: Unknown column 'missing_tracking_no' in 'field list'"
+  },
+  {
+    "slot_id": "FRESH-31",
+    "software": "mysql",
+    "docker_image": "mysql:8.0",
+    "scenario": "mysql_specific_privilege_denied",
+    "line_count": 49,
+    "client_last_line": "ERROR 1227 (42000) at line 1: Access denied; you need (at least one of) the SUPER or SYSTEM_VARIABLES_ADMIN privilege(s) for this operation"
+  },
+  {
+    "slot_id": "FRESH-32",
+    "software": "mysql",
+    "docker_image": "mysql:8.0",
+    "scenario": "mysql_foreign_key_violation",
+    "line_count": 49,
+    "client_last_line": "ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`testdb`.`order_items_hx`, CONSTRAINT `order_items_hx_ibfk_1` FOREIGN KEY (`order_id`) REFERENCES `orders_hx` (`id`))"
+  }
+]
