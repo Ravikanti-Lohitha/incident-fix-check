@@ -1,4 +1,5 @@
 import json
+from collections.abc import Iterable
 
 from backend.src.database import get_all_incidents, seed_incidents
 from backend.src.evidence import extract_evidence
@@ -52,6 +53,7 @@ def analyze_incident(
     top_k: int = 3,
     mode: str = "hybrid",
     software: str | None = None,
+    exclude_incident_ids: Iterable[str] | None = None,
 ) -> dict:
     """Run log-adapter -> root-cause ranking -> version detect -> hybrid retrieval -> multi-software gate -> explanation."""
     seed_incidents()
@@ -64,8 +66,13 @@ def analyze_incident(
     parsed = parse_logs(raw_logs)
     evidence = extract_evidence(raw_logs).to_dict()
 
+    excluded = set(exclude_incident_ids) if exclude_incident_ids else set()
     retriever = HybridRetriever()
-    root_cause = rank_root_causes(raw_logs, retriever=retriever)
+    root_cause = rank_root_causes(
+        raw_logs,
+        retriever=retriever,
+        exclude_incident_ids=excluded,
+    )
     root_cause_dict = root_cause.to_dict()
 
     resolved_target = (
@@ -104,7 +111,12 @@ def analyze_incident(
     query = _build_query_from_logs(raw_logs)
 
     # Fetch extra candidates and prefer matching-software incidents when available
-    raw_hits = retriever.search(query, top_k=max(top_k * 4, 12), mode=mode)
+    raw_hits = retriever.search(
+        query,
+        top_k=max(top_k * 4, 12),
+        mode=mode,
+        exclude_incident_ids=excluded,
+    )
     meta_by_id = {inc["incident_id"]: inc for inc in get_all_incidents()}
 
     same_sw_hits = []

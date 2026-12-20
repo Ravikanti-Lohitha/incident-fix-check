@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -216,7 +217,12 @@ def analyze_windows_with_drain3(raw_logs: str) -> dict[str, Any]:
     }
 
 
-def _query_similar_incidents(query_text: str, retriever: Any | None, top_k: int = 3) -> list[dict[str, Any]]:
+def _query_similar_incidents(
+    query_text: str,
+    retriever: Any | None,
+    top_k: int = 3,
+    exclude_incident_ids: Iterable[str] | None = None,
+) -> list[dict[str, Any]]:
     if not query_text.strip():
         return []
     try:
@@ -226,10 +232,29 @@ def _query_similar_incidents(query_text: str, retriever: Any | None, top_k: int 
         search_fn = getattr(retriever, "search", None) or getattr(retriever, "retrieve", None)
         if search_fn is None:
             return []
-        try:
-            raw_hits = search_fn(query_text, top_k=top_k, mode="hybrid")
-        except TypeError:
-            raw_hits = search_fn(query_text, top_k=top_k)
+        excluded = set(exclude_incident_ids) if exclude_incident_ids else set()
+        if excluded:
+            try:
+                raw_hits = search_fn(
+                    query_text,
+                    top_k=top_k,
+                    mode="hybrid",
+                    exclude_incident_ids=excluded,
+                )
+            except TypeError:
+                try:
+                    raw_hits = search_fn(query_text, top_k=max(top_k + len(excluded), 20), mode="hybrid")
+                except TypeError:
+                    raw_hits = search_fn(query_text, top_k=max(top_k + len(excluded), 20))
+                raw_hits = [
+                    h for h in (raw_hits or [])
+                    if (h.get("incident_id") if isinstance(h, dict) else getattr(h, "incident_id", None)) not in excluded
+                ]
+        else:
+            try:
+                raw_hits = search_fn(query_text, top_k=top_k, mode="hybrid")
+            except TypeError:
+                raw_hits = search_fn(query_text, top_k=top_k)
         results: list[dict[str, Any]] = []
         for item in raw_hits or []:
             if isinstance(item, dict):
@@ -258,6 +283,7 @@ def rank_root_causes(
     raw_logs: str,
     retriever: Any | None = None,
     abstain_threshold: float = 0.50,
+    exclude_incident_ids: Iterable[str] | None = None,
 ) -> RootCauseAnalysis:
     """Rank root-cause classes using Drain3 templates, window lift, retrieval, and rule cues."""
     win = analyze_windows_with_drain3(raw_logs)
@@ -302,7 +328,12 @@ def rank_root_causes(
 
     # Signal 2: Similar-incident retrieval (capped at 0.30 per class so RRF rank alone cannot override abstention)
     query_parts = [s["template"] for s in surging[:2]] + error_lines[:2]
-    hits = _query_similar_incidents(" ".join(query_parts), retriever=retriever, top_k=3)
+    hits = _query_similar_incidents(
+        " ".join(query_parts),
+        retriever=retriever,
+        top_k=3,
+        exclude_incident_ids=exclude_incident_ids,
+    )
     ret_bonus: dict[str, float] = {c: 0.0 for c in valid_classes}
     for rank_idx, hit in enumerate(hits):
         inc_id = str(hit.get("incident_id", f"HIT-{rank_idx+1}"))

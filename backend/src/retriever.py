@@ -1,4 +1,5 @@
 import re
+from collections.abc import Iterable
 from typing import Optional
 
 import numpy as np
@@ -96,18 +97,22 @@ class HybridRetriever:
         top_k: int = 3,
         mode: str = "hybrid",
         only_version: Optional[str] = None,
+        exclude_incident_ids: Optional[Iterable[str]] = None,
     ) -> list[dict]:
         """
         mode: 'hybrid' (default), 'bm25', or 'vector'
         only_version: filter to a single app_version (for baseline B1 only)
+        exclude_incident_ids: incident IDs removed from the candidate pool before ranking
         """
         if not self.incidents or not query.strip():
             return []
 
+        excluded = set(exclude_incident_ids) if exclude_incident_ids else set()
         valid_indices = [
             i
             for i, inc in enumerate(self.incidents)
-            if only_version is None or inc.get("app_version") == only_version
+            if (only_version is None or inc.get("app_version") == only_version)
+            and inc.get("incident_id") not in excluded
         ]
         if not valid_indices:
             return []
