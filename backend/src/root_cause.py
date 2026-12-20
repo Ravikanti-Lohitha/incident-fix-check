@@ -128,8 +128,10 @@ def load_valid_classes() -> set[str]:
     return set(CLASS_DISPLAY_NAMES.keys())
 
 
-def infer_cause_class(text: str) -> str:
+def infer_cause_class(text: str, class_order: str = "v2") -> str:
     """Map an incident description or log snippet to one of the 8 taxonomy classes."""
+    if class_order not in ("v1", "v2"):
+        raise ValueError(f"Unsupported class_order: {class_order!r}. Use 'v1' or 'v2'.")
     if not text or not text.strip():
         return "unknown"
     lower = text.lower()
@@ -140,14 +142,27 @@ def infer_cause_class(text: str) -> str:
         return "pool_exhaustion"
     if "no such file" in lower or "filenotfound" in lower or ("directory" in lower and "missing" in lower):
         return "missing_file"
-    if _HTTP_422_RE.search(text) or "required field" in lower or "schema" in lower or "default currency" in lower:
-        return "missing_field"
-    if ("invalid" in lower and "amount" in lower) or "unrecognized configuration parameter" in lower or "unknown variable" in lower:
-        return "invalid_input"
-    if any(k in lower for k in ("permission denied", "access denied", "authentication failed")):
-        return "permission_or_auth"
-    if "timed out" in lower or "timeout" in lower or "slow database queries" in lower:
-        return "timeout"
+    if class_order == "v1":
+        if _HTTP_422_RE.search(text) or "required field" in lower or "schema" in lower or "default currency" in lower:
+            return "missing_field"
+        if ("invalid" in lower and "amount" in lower) or "unrecognized configuration parameter" in lower or "unknown variable" in lower:
+            return "invalid_input"
+        if any(k in lower for k in ("permission denied", "access denied", "authentication failed")):
+            return "permission_or_auth"
+        if "timed out" in lower or "timeout" in lower or "slow database queries" in lower:
+            return "timeout"
+    else:
+        # v2: check specific error phrases before broad fallback words like "schema"
+        if any(k in lower for k in ("permission denied", "access denied", "authentication failed")):
+            return "permission_or_auth"
+        if ("invalid" in lower and "amount" in lower) or "unrecognized configuration parameter" in lower or "unknown variable" in lower:
+            return "invalid_input"
+        if _HTTP_422_RE.search(text) or "required field" in lower or "default currency" in lower:
+            return "missing_field"
+        if "timed out" in lower or "timeout" in lower or "slow database queries" in lower:
+            return "timeout"
+        if "schema" in lower:
+            return "missing_field"
 
     best_cls = "unknown"
     best_hits = 0
