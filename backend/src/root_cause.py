@@ -77,10 +77,51 @@ _CLASS_PATTERNS: dict[str, list[re.Pattern[str]]] = {
     ],
 }
 
+_BASE_CLASS_PATTERNS: dict[str, list[re.Pattern[str]]] = {
+    cls_id: list(pats) for cls_id, pats in _CLASS_PATTERNS.items()
+}
+
+# Added after seeing FRESH-01..16; FRESH-01..16 are now DEV data.
+_FRESH_DEV_PHRASING_PATTERNS: dict[str, list[re.Pattern[str]]] = {
+    "invalid_input": [
+        re.compile(
+            r"invalid\s+input\s+(?:syntax|value)|invalid\s+syntax\s+for\s+type",
+            re.IGNORECASE,
+        ),
+    ],
+    "pool_exhaustion": [
+        re.compile(
+            r"(?:exceeded|reached|limit|exhausted).{0,40}max_user_connections|max_user_connections.{0,40}(?:exceeded|reached|limit|exhausted)",
+            re.IGNORECASE,
+        ),
+    ],
+    "db_lock": [
+        re.compile(
+            r"lock(?:\(s\)|\s+s|s)?\s+could\s+not\s+be\s+acquired|could\s+not\s+(?:obtain|acquire)\s+(?:a\s+)?lock|lock(?:\(s\)|\s+s|s)?\b.{0,80}\bnowait\b|\bnowait\b.{0,80}\block(?:\(s\)|\s+s|s)?\b",
+            re.IGNORECASE,
+        ),
+    ],
+    "missing_field": [
+        re.compile(
+            r"(?:column|field|attribute|parameter)\s+\S+\s+cannot\s+be\s+null|cannot\s+insert\s+null\s+into",
+            re.IGNORECASE,
+        ),
+    ],
+    "permission_or_auth": [
+        re.compile(
+            r"\b(?:command|privilege(?:s)?)\s+denied\s+(?:to|for)\s+user\b",
+            re.IGNORECASE,
+        ),
+    ],
+}
+for _cls_id, _extra_pats in _FRESH_DEV_PHRASING_PATTERNS.items():
+    _CLASS_PATTERNS[_cls_id].extend(_extra_pats)
+
 _CLASS_PATTERNS_V1: dict[str, list[re.Pattern[str]]] = {
     **_CLASS_PATTERNS,
     "missing_field": [
         re.compile(r"422|unprocessable entity|field required|missing required|doesn't have a default value|null value in column|not-null constraint|unrecognized configuration parameter", re.IGNORECASE),
+        *_FRESH_DEV_PHRASING_PATTERNS["missing_field"],
     ],
 }
 
