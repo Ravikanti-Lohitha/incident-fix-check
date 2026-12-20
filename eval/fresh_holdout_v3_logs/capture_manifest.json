@@ -4,8 +4,8 @@
     "software": "postgresql",
     "docker_image": "postgres:16",
     "scenario": "pg_db_connection_limit",
-    "line_count": 61,
-    "client_last_line": "psql: error: connection to server at \"127.0.0.1\", port 5432 failed: FATAL:  role \"svc_hx\" does not exist"
+    "line_count": 58,
+    "client_last_line": "psql: error: connection to server at \"127.0.0.1\", port 5432 failed: FATAL:  too many connections for database \"holdout_db\""
   },
   {
     "slot_id": "FRESH-18",
@@ -76,8 +76,8 @@
     "software": "mysql",
     "docker_image": "mysql:8.0",
     "scenario": "mysql_max_execution_time_exceeded",
-    "line_count": 51,
-    "client_last_line": "mysql: [Warning] Using a password on the command line interface can be insecure."
+    "line_count": 49,
+    "client_last_line": "ERROR 3024 (HY000) at line 1: Query execution was interrupted, maximum statement execution time exceeded"
   },
   {
     "slot_id": "FRESH-27",

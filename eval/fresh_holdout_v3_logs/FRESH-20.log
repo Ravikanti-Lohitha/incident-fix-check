@@ -23,22 +23,22 @@ Success. You can now start the database server using:
 
     pg_ctl -D /var/lib/postgresql/data -l logfile start
 
-waiting for server to start....2026-12-20 17:43:34.194 UTC [54] LOG:  starting PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
-2026-12-20 17:43:34.194 UTC [54] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
-2026-12-20 17:43:34.195 UTC [57] LOG:  database system was shut down at 2026-12-20 17:43:34 UTC
-2026-12-20 17:43:34.198 UTC [54] LOG:  database system is ready to accept connections
+waiting for server to start....2026-12-20 17:53:11.548 UTC [55] LOG:  starting PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+2026-12-20 17:53:11.549 UTC [55] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-12-20 17:53:11.551 UTC [58] LOG:  database system was shut down at 2026-12-20 17:53:11 UTC
+2026-12-20 17:53:11.555 UTC [55] LOG:  database system is ready to accept connections
  done
 server started
 
 /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*
 
-waiting for server to shut down...2026-12-20 17:43:34.307 UTC [54] LOG:  received fast shutdown request
-.2026-12-20 17:43:34.308 UTC [54] LOG:  aborting any active transactions
-2026-12-20 17:43:34.310 UTC [54] LOG:  background worker "logical replication launcher" (PID 60) exited with exit code 1
-2026-12-20 17:43:34.310 UTC [55] LOG:  shutting down
-2026-12-20 17:43:34.310 UTC [55] LOG:  checkpoint starting: shutdown immediate
-2026-12-20 17:43:34.311 UTC [55] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=2, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/1504858, redo lsn=0/1504858
-2026-12-20 17:43:34.313 UTC [54] LOG:  database system is shut down
+waiting for server to shut down....2026-12-20 17:53:11.665 UTC [55] LOG:  received fast shutdown request
+2026-12-20 17:53:11.666 UTC [55] LOG:  aborting any active transactions
+2026-12-20 17:53:11.668 UTC [55] LOG:  background worker "logical replication launcher" (PID 61) exited with exit code 1
+2026-12-20 17:53:11.668 UTC [56] LOG:  shutting down
+2026-12-20 17:53:11.669 UTC [56] LOG:  checkpoint starting: shutdown immediate
+2026-12-20 17:53:11.673 UTC [56] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.005 s; sync files=2, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/1504858, redo lsn=0/1504858
+2026-12-20 17:53:11.676 UTC [55] LOG:  database system is shut down
  done
 server stopped
 
@@ -47,20 +47,20 @@ PostgreSQL init process complete; ready for start up.
 
 initdb: warning: enabling "trust" authentication for local connections
 initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
-2026-12-20 17:43:34.421 UTC [1] LOG:  starting PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
-2026-12-20 17:43:34.421 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
-2026-12-20 17:43:34.421 UTC [1] LOG:  listening on IPv6 address "::", port 5432
-2026-12-20 17:43:34.422 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
-2026-12-20 17:43:34.423 UTC [68] LOG:  database system was shut down at 2026-12-20 17:43:34 UTC
-2026-12-20 17:43:34.426 UTC [1] LOG:  database system is ready to accept connections
-2026-12-20 17:43:37.546 UTC [92] ERROR:  deadlock detected
-2026-12-20 17:43:37.546 UTC [92] DETAIL:  Process 92 waits for ShareLock on transaction 733; blocked by process 99.
-	Process 99 waits for ShareLock on transaction 732; blocked by process 92.
-	Process 92: BEGIN; UPDATE dead_hx SET v = 1 WHERE id = 1; SELECT pg_sleep(1.5); UPDATE dead_hx SET v = 1 WHERE id = 2; COMMIT;
-	Process 99: BEGIN; UPDATE dead_hx SET v = 2 WHERE id = 2; SELECT pg_sleep(1.5); UPDATE dead_hx SET v = 2 WHERE id = 1; COMMIT;
-2026-12-20 17:43:37.546 UTC [92] HINT:  See server log for query details.
-2026-12-20 17:43:37.546 UTC [92] CONTEXT:  while updating tuple (0,2) in relation "dead_hx"
-2026-12-20 17:43:37.546 UTC [92] STATEMENT:  BEGIN; UPDATE dead_hx SET v = 1 WHERE id = 1; SELECT pg_sleep(1.5); UPDATE dead_hx SET v = 1 WHERE id = 2; COMMIT;
+2026-12-20 17:53:11.784 UTC [1] LOG:  starting PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+2026-12-20 17:53:11.785 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+2026-12-20 17:53:11.785 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+2026-12-20 17:53:11.786 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-12-20 17:53:11.789 UTC [69] LOG:  database system was shut down at 2026-12-20 17:53:11 UTC
+2026-12-20 17:53:11.793 UTC [1] LOG:  database system is ready to accept connections
+2026-12-20 17:53:14.618 UTC [93] ERROR:  deadlock detected
+2026-12-20 17:53:14.618 UTC [93] DETAIL:  Process 93 waits for ShareLock on transaction 733; blocked by process 100.
+	Process 100 waits for ShareLock on transaction 732; blocked by process 93.
+	Process 93: BEGIN; UPDATE dead_hx SET v = 1 WHERE id = 1; SELECT pg_sleep(1.5); UPDATE dead_hx SET v = 1 WHERE id = 2; COMMIT;
+	Process 100: BEGIN; UPDATE dead_hx SET v = 2 WHERE id = 2; SELECT pg_sleep(1.5); UPDATE dead_hx SET v = 2 WHERE id = 1; COMMIT;
+2026-12-20 17:53:14.618 UTC [93] HINT:  See server log for query details.
+2026-12-20 17:53:14.618 UTC [93] CONTEXT:  while updating tuple (0,2) in relation "dead_hx"
+2026-12-20 17:53:14.618 UTC [93] STATEMENT:  BEGIN; UPDATE dead_hx SET v = 1 WHERE id = 1; SELECT pg_sleep(1.5); UPDATE dead_hx SET v = 1 WHERE id = 2; COMMIT;
 
 BEGIN
 UPDATE 1
@@ -71,8 +71,8 @@ UPDATE 1
 
 
 ERROR:  deadlock detected
-DETAIL:  Process 92 waits for ShareLock on transaction 733; blocked by process 99.
-Process 99 waits for ShareLock on transaction 732; blocked by process 92.
+DETAIL:  Process 93 waits for ShareLock on transaction 733; blocked by process 100.
+Process 100 waits for ShareLock on transaction 732; blocked by process 93.
 HINT:  See server log for query details.
 CONTEXT:  while updating tuple (0,2) in relation "dead_hx"
 
