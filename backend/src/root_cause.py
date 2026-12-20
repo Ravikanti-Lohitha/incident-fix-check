@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from drain3 import TemplateMiner
-from backend.src.log_adapters import parse_log_line
+from backend.src.log_adapters import parse_log_line, preprocess_logs
 from drain3.template_miner_config import TemplateMinerConfig
 
 TAXONOMY_PATH = Path(__file__).resolve().parents[2] / "eval" / "root_cause_taxonomy.json"
@@ -149,9 +149,10 @@ def _strip_log_header(line: str) -> str:
     return parsed.message or line.strip()
 
 
-def analyze_windows_with_drain3(raw_logs: str) -> dict[str, Any]:
+def analyze_windows_with_drain3(raw_logs: str, preprocess: str = "v1") -> dict[str, Any]:
     """Split logs into healthy vs. error windows and compute Drain3 template frequency lift."""
-    lines = [ln.strip() for ln in raw_logs.splitlines() if ln.strip()]
+    cleaned_logs = preprocess_logs(raw_logs, preprocess=preprocess)
+    lines = [ln.strip() for ln in cleaned_logs.splitlines() if ln.strip()]
     if not lines:
         return {"healthy_lines": [], "error_lines": [], "surging_templates": []}
 
@@ -284,9 +285,13 @@ def rank_root_causes(
     retriever: Any | None = None,
     abstain_threshold: float = 0.50,
     exclude_incident_ids: Iterable[str] | None = None,
+    preprocess: str = "v1",
+    bonus_mode: str = "v1",
 ) -> RootCauseAnalysis:
     """Rank root-cause classes using Drain3 templates, window lift, retrieval, and rule cues."""
-    win = analyze_windows_with_drain3(raw_logs)
+    if bonus_mode not in ("v1", "v2"):
+        raise ValueError(f"Unsupported bonus_mode: {bonus_mode!r}. Use 'v1' or 'v2'.")
+    win = analyze_windows_with_drain3(raw_logs, preprocess=preprocess)
     healthy_lines = win["healthy_lines"]
     error_lines = win["error_lines"]
     surging = win["surging_templates"]
@@ -326,6 +331,17 @@ def rank_root_causes(
                 f"Template surged in error window ({item['error_count']} vs {item['healthy_count']} healthy): {item['template']}"
             )
 
+    # Signal 3: General multi-software rule cues across error lines
+    error_blob = "\n".join(error_lines)
+    for cls_id, patterns in _CLASS_PATTERNS.items():
+        matched_cnt = sum(1 for p in patterns if p.search(error_blob))
+        if matched_cnt > 0:
+            scores[cls_id] += 0.35
+            ev_for[cls_id].append(f"Matched {matched_cnt} fault signature pattern(s) in error window")
+
+    # Record whether each class has local log evidence (Drain3 surge lift or fault regex cue)
+    has_local_evidence = {c: (scores[c] > 0.0) for c in valid_classes}
+
     # Signal 2: Similar-incident retrieval (capped at 0.30 per class so RRF rank alone cannot override abstention)
     query_parts = [s["template"] for s in surging[:2]] + error_lines[:2]
     hits = _query_similar_incidents(
@@ -343,6 +359,8 @@ def rank_root_causes(
         )
         sim_score = float(hit.get("score", hit.get("hybrid_score", 0.5)))
         if inferred in scores and sim_score > 0.005:
+            if bonus_mode == "v2" and not has_local_evidence[inferred]:
+                continue
             norm_sim = min(1.0, sim_score * 30.0) if sim_score < 0.1 else min(1.0, sim_score)
             weight = (0.25 / (rank_idx + 1)) * max(0.35, norm_sim)
             ret_bonus[inferred] = min(0.30, ret_bonus[inferred] + weight)
@@ -353,14 +371,6 @@ def rank_root_causes(
                 )
     for cls_id, bonus in ret_bonus.items():
         scores[cls_id] += bonus
-
-    # Signal 3: General multi-software rule cues across error lines
-    error_blob = "\n".join(error_lines)
-    for cls_id, patterns in _CLASS_PATTERNS.items():
-        matched_cnt = sum(1 for p in patterns if p.search(error_blob))
-        if matched_cnt > 0:
-            scores[cls_id] += 0.35
-            ev_for[cls_id].append(f"Matched {matched_cnt} fault signature pattern(s) in error window")
 
     # Add counter-evidence when healthy traffic still succeeded during the error window
     healthy_in_err = sum(

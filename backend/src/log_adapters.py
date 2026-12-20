@@ -147,10 +147,63 @@ def parse_log_line(line: str, software_hint: str | None = None) -> ParsedLogEntr
     return ParsedLogEntry(raw=raw, software=software_hint or "generic", timestamp=None, level="INFO", message=raw)
 
 
-def normalize_logs_for_analysis(raw_logs: str, software_hint: str | None = None) -> dict[str, Any]:
+_LEADING_TS_RE = re.compile(
+    r"^\s*(?:\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}|[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})"
+)
+
+
+def _is_server_timestamped_line(line: str, software: str) -> bool:
+    stripped = line.strip()
+    if not stripped:
+        return False
+    if software == "postgresql":
+        return bool(_PG_LINE_RE.match(stripped))
+    if software == "mysql":
+        return bool(_MYSQL_LINE_RE.match(stripped))
+    if software == "demo_app":
+        return bool(_DEMO_LINE_RE.match(stripped))
+    return bool(_LEADING_TS_RE.match(stripped))
+
+
+def preprocess_logs(
+    raw_logs: str,
+    software_hint: str | None = None,
+    preprocess: str = "v1",
+) -> str:
+    """Optionally drop container init/entrypoint lines before the first server timestamped line.
+
+    preprocess="v1": return raw_logs unchanged (legacy behavior).
+    preprocess="v2": drop leading lines before the first adapter-matched timestamped server
+        log line (or before the first leading timestamp for generic logs). If no line matches,
+        return raw_logs unchanged so entrypoint-only failures are preserved.
+    """
+    if preprocess == "v1":
+        return raw_logs
+    if preprocess != "v2":
+        raise ValueError(f"Unsupported preprocess mode: {preprocess!r}. Use 'v1' or 'v2'.")
+    if not raw_logs:
+        return raw_logs
+
+    detected_sw = detect_software_format(raw_logs, software_hint=software_hint)
+    lines = raw_logs.splitlines()
+    first_idx = next(
+        (idx for idx, ln in enumerate(lines) if _is_server_timestamped_line(ln, detected_sw)),
+        None,
+    )
+    if first_idx is None or first_idx == 0:
+        return raw_logs
+    return "\n".join(lines[first_idx:])
+
+
+def normalize_logs_for_analysis(
+    raw_logs: str,
+    software_hint: str | None = None,
+    preprocess: str = "v1",
+) -> dict[str, Any]:
     """Parse multi-line logs into normalized entries, detected software, and version tags."""
     detected_sw = detect_software_format(raw_logs, software_hint=software_hint)
-    entries = [parse_log_line(ln, software_hint=detected_sw) for ln in raw_logs.splitlines() if ln.strip()]
+    cleaned_logs = preprocess_logs(raw_logs, software_hint=detected_sw, preprocess=preprocess)
+    entries = [parse_log_line(ln, software_hint=detected_sw) for ln in cleaned_logs.splitlines() if ln.strip()]
     versions = sorted({e.app_version for e in entries if e.app_version})
     return {
         "software": detected_sw,

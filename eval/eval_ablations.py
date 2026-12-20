@@ -8,6 +8,7 @@ from typing import Any
 from unittest.mock import patch
 
 from backend.src.database import seed_incidents
+from backend.src.log_adapters import preprocess_logs
 from backend.src.retriever import HybridRetriever
 from backend.src.root_cause import rank_root_causes
 from eval.eval_root_cause_full import _exact_mcnemar_p, _macro_f1
@@ -52,9 +53,9 @@ def run_root_cause_ablations(split_filter: str = "all", save: bool = True) -> di
         # 2. Ablate Drain3 template frequency lift (zero out surging templates)
         with patch(
             "backend.src.root_cause.analyze_windows_with_drain3",
-            side_effect=lambda txt: {
+            side_effect=lambda txt, preprocess="v1": {
                 "healthy_lines": [],
-                "error_lines": [ln.strip() for ln in txt.splitlines() if ln.strip()],
+                "error_lines": [ln.strip() for ln in preprocess_logs(txt, preprocess=preprocess).splitlines() if ln.strip()],
                 "surging_templates": [],
             },
         ):
