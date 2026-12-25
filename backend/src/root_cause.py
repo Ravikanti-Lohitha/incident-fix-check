@@ -61,7 +61,13 @@ _CLASS_PATTERNS: dict[str, list[re.Pattern[str]]] = {
         re.compile(r"timed?\s*out|timeout|statement timeout|canceling statement due to|deadline exceeded|connect_timeout|max_execution_time|execution time exceeded", re.IGNORECASE),
     ],
     "missing_file": [
-        re.compile(r"filenotfounderror|no such file or directory|cannot open file|does not exist|enoent|missing.*(file|directory|dir|socket)", re.IGNORECASE),
+        re.compile(
+            r"filenotfounderror|no such file or directory|cannot open file|enoent|"
+            r"missing.*(file|directory|dir|socket)|"
+            r"(?:(?:file|directory|dir|path|socket|folder|script|binary|library|module|config(?:uration)?\s+file|control\s+file)\b[^\n]{0,80}\bdoes not exist\b|"
+            r"\bcould not open\b[^\n]{0,80}\bdoes not exist\b)",
+            re.IGNORECASE,
+        ),
     ],
     "db_lock": [
         re.compile(r"database is locked|\bdeadlock\b|could not obtain lock|lock wait timeout|operationalerror.*lock|row lock", re.IGNORECASE),
