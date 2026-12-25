@@ -1,0 +1,57 @@
+dataset,header_strip,slot_id,expected,pred,correct,abstained,conf,h_lines,e_lines,candidates
+dev,v1,RC-01,pool_exhaustion,pool_exhaustion,True,False,0.95,45,8,pool_exhaustion:0.95
+dev,v1,RC-02,timeout,timeout,True,False,0.95,45,3,timeout:0.95; invalid_input:0.08
+dev,v1,RC-03,missing_file,missing_file,True,False,0.95,45,3,missing_file:0.95
+dev,v1,RC-04,permission_or_auth,unknown,False,True,0.25,45,0,unknown:0.25
+dev,v1,RC-05,db_lock,db_lock,True,False,0.62,12,512,db_lock:0.62; permission_or_auth:0.44; missing_field:0.43; missing_file:0.24; invalid_input:0.12
+dev,v1,RC-06,invalid_input,unknown,False,True,0.4,1,5,unknown:0.4; db_lock:0.25; invalid_input:0.12; permission_or_auth:0.08
+dev,v1,RC-07,missing_field,missing_field,True,False,0.52,12,468,missing_field:0.52; permission_or_auth:0.44; missing_file:0.24; invalid_input:0.12
+dev,v1,RC-08,unknown,unknown,True,True,0.36,12,466,unknown:0.36; permission_or_auth:0.44; missing_field:0.43; missing_file:0.24; invalid_input:0.12
+dev,v1,RC-09,pool_exhaustion,pool_exhaustion,True,False,0.95,2,2,pool_exhaustion:0.95
+dev,v1,RC-10,missing_file,missing_file,True,False,0.9,1,1,missing_file:0.9; permission_or_auth:0.25
+dev,v1,RC-11,db_lock,db_lock,True,False,0.95,1,2,db_lock:0.95; pool_exhaustion:0.2
+dev,v1,RC-12,invalid_input,invalid_input,True,False,0.95,1,1,invalid_input:0.95; missing_field:0.2
+dev,v2,RC-01,pool_exhaustion,pool_exhaustion,True,False,0.95,45,8,pool_exhaustion:0.95
+dev,v2,RC-02,timeout,timeout,True,False,0.95,45,3,timeout:0.95; invalid_input:0.08
+dev,v2,RC-03,missing_file,missing_file,True,False,0.95,45,3,missing_file:0.95
+dev,v2,RC-04,permission_or_auth,unknown,False,True,0.25,45,0,unknown:0.25
+dev,v2,RC-05,db_lock,db_lock,True,False,0.62,12,512,db_lock:0.62; permission_or_auth:0.44; missing_file:0.24; invalid_input:0.12; missing_field:0.08
+dev,v2,RC-06,invalid_input,unknown,False,True,0.4,1,5,unknown:0.4; db_lock:0.25; invalid_input:0.12; permission_or_auth:0.08
+dev,v2,RC-07,missing_field,missing_field,True,False,0.52,12,468,missing_field:0.52; permission_or_auth:0.44; missing_file:0.24; invalid_input:0.12
+dev,v2,RC-08,unknown,unknown,True,True,0.36,12,466,unknown:0.36; permission_or_auth:0.44; missing_file:0.24; invalid_input:0.12; missing_field:0.08
+dev,v2,RC-09,pool_exhaustion,pool_exhaustion,True,False,0.95,2,2,pool_exhaustion:0.95
+dev,v2,RC-10,missing_file,missing_file,True,False,0.9,1,1,missing_file:0.9; permission_or_auth:0.25
+dev,v2,RC-11,db_lock,db_lock,True,False,0.95,1,2,db_lock:0.95; pool_exhaustion:0.2
+dev,v2,RC-12,invalid_input,invalid_input,True,False,0.95,1,1,invalid_input:0.95; missing_field:0.2
+fresh,v1,FRESH-01,pool_exhaustion,pool_exhaustion,True,False,0.95,45,2,pool_exhaustion:0.95; timeout:0.08
+fresh,v1,FRESH-02,timeout,timeout,True,False,0.74,45,12,timeout:0.74; db_lock:0.12; pool_exhaustion:0.08
+fresh,v1,FRESH-03,missing_file,missing_file,True,False,0.88,45,5,missing_file:0.88
+fresh,v1,FRESH-04,db_lock,db_lock,True,False,0.95,45,3,db_lock:0.95; missing_field:0.08
+fresh,v1,FRESH-05,invalid_input,unknown,False,True,0.4,45,5,unknown:0.4; permission_or_auth:0.25; invalid_input:0.12; pool_exhaustion:0.08
+fresh,v1,FRESH-06,missing_field,missing_field,True,False,0.88,45,5,missing_field:0.88; db_lock:0.08
+fresh,v1,FRESH-07,permission_or_auth,permission_or_auth,True,False,0.65,45,5,permission_or_auth:0.65; missing_field:0.32; pool_exhaustion:0.08
+fresh,v1,FRESH-08,unknown,unknown,True,True,0.39,45,5,unknown:0.39; missing_field:0.3; pool_exhaustion:0.12
+fresh,v1,FRESH-09,pool_exhaustion,unknown,False,True,0.38,22,21,unknown:0.38; missing_field:0.35; db_lock:0.3; invalid_input:0.08
+fresh,v1,FRESH-10,timeout,timeout,True,False,0.7,44,1,timeout:0.7; pool_exhaustion:0.3; permission_or_auth:0.08
+fresh,v1,FRESH-11,missing_file,missing_file,True,False,0.95,42,1,missing_file:0.95
+fresh,v1,FRESH-12,db_lock,unknown,False,True,0.38,35,8,unknown:0.38; missing_field:0.35; pool_exhaustion:0.25; invalid_input:0.12; missing_file:0.08
+fresh,v1,FRESH-13,invalid_input,invalid_input,True,False,0.7,43,1,invalid_input:0.7; missing_field:0.25; pool_exhaustion:0.12; db_lock:0.08
+fresh,v1,FRESH-14,missing_field,unknown,False,True,0.39,42,1,unknown:0.39; missing_field:0.3; pool_exhaustion:0.12
+fresh,v1,FRESH-15,permission_or_auth,unknown,False,True,0.39,43,1,unknown:0.39; permission_or_auth:0.3; missing_field:0.08
+fresh,v1,FRESH-16,unknown,unknown,True,True,0.39,43,1,unknown:0.39; pool_exhaustion:0.3; permission_or_auth:0.08
+fresh,v2,FRESH-01,pool_exhaustion,pool_exhaustion,True,False,0.95,45,2,pool_exhaustion:0.95; timeout:0.08
+fresh,v2,FRESH-02,timeout,timeout,True,False,0.74,45,12,timeout:0.74; db_lock:0.12; pool_exhaustion:0.08
+fresh,v2,FRESH-03,missing_file,missing_file,True,False,0.88,45,5,missing_file:0.88
+fresh,v2,FRESH-04,db_lock,db_lock,True,False,0.95,45,3,db_lock:0.95; missing_field:0.08
+fresh,v2,FRESH-05,invalid_input,unknown,False,True,0.4,45,5,unknown:0.4; permission_or_auth:0.25; invalid_input:0.12; pool_exhaustion:0.08
+fresh,v2,FRESH-06,missing_field,missing_field,True,False,0.88,45,5,missing_field:0.88; db_lock:0.08
+fresh,v2,FRESH-07,permission_or_auth,permission_or_auth,True,False,0.65,45,5,permission_or_auth:0.65; missing_field:0.32; pool_exhaustion:0.08
+fresh,v2,FRESH-08,unknown,unknown,True,True,0.39,45,5,unknown:0.39; missing_field:0.3; pool_exhaustion:0.12
+fresh,v2,FRESH-09,pool_exhaustion,unknown,False,True,0.4,42,1,unknown:0.4; timeout:0.25; permission_or_auth:0.12; pool_exhaustion:0.08
+fresh,v2,FRESH-10,timeout,timeout,True,False,0.7,44,1,timeout:0.7; pool_exhaustion:0.3; permission_or_auth:0.08
+fresh,v2,FRESH-11,missing_file,missing_file,True,False,0.95,42,1,missing_file:0.95
+fresh,v2,FRESH-12,db_lock,unknown,False,True,0.4,42,1,unknown:0.4; timeout:0.25; pool_exhaustion:0.12; missing_file:0.08
+fresh,v2,FRESH-13,invalid_input,invalid_input,True,False,0.7,43,1,invalid_input:0.7; missing_field:0.25; pool_exhaustion:0.12; db_lock:0.08
+fresh,v2,FRESH-14,missing_field,unknown,False,True,0.39,42,1,unknown:0.39; missing_field:0.3; pool_exhaustion:0.12
+fresh,v2,FRESH-15,permission_or_auth,unknown,False,True,0.39,43,1,unknown:0.39; permission_or_auth:0.3; missing_field:0.08
+fresh,v2,FRESH-16,unknown,unknown,True,True,0.39,43,1,unknown:0.39; pool_exhaustion:0.3; permission_or_auth:0.08

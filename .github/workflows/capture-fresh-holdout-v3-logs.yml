@@ -1,0 +1,40 @@
+name: Capture Holdout v3 Docker Logs (FRESH-17..FRESH-32)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - rc-v3
+    paths:
+      - eval/capture_fresh_holdout_v3_logs.py
+      - .github/workflows/capture-fresh-holdout-v3-logs.yml
+
+permissions:
+  contents: write
+
+jobs:
+  capture-holdout-v3-logs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Verify Docker environment
+        run: python -m eval.capture_fresh_holdout_v3_logs --check-env
+
+      - name: Run holdout PostgreSQL and MySQL fault captures
+        run: python -m eval.capture_fresh_holdout_v3_logs --run-docker
+
+      - name: Commit and push holdout captured logs to rc-v3
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f eval/fresh_holdout_v3_logs/
+          git diff --staged --quiet || git commit -m "Holdout: Capture FRESH-17..FRESH-32 real PostgreSQL & MySQL logs"
+          git push origin HEAD:rc-v3

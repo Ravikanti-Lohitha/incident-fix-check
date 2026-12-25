@@ -25,8 +25,26 @@ CLASS_DISPLAY_NAMES: dict[str, str] = {
     "unknown": "Unknown / Insufficient Evidence",
 }
 
-_ERROR_MARKER_RE = re.compile(
+_FAULT_LEVELS: frozenset[str] = frozenset({"ERROR", "FATAL", "PANIC", "CRITICAL"})
+
+_HTTP_422_PATTERN = (
+    r"(?:\b(?:http(?:/\d(?:\.\d)?)?|status(?:[_\s]?code)?|code|response|returned)[\x22\x27]?\s*[:=]?\s*[\x22\x27]?422\b"
+    r"|\b422\s+unprocessable\b)"
+)
+_HTTP_5XX_PATTERN = (
+    r"(?:\b(?:http(?:/\d(?:\.\d)?)?|status(?:[_\s]?code)?|code|response|returned)[\x22\x27]?\s*[:=]?\s*[\x22\x27]?(?:500|503)\b"
+    r"|\b(?:500\s+internal\s+server\s+error|503\s+service\s+unavailable)\b)"
+)
+
+_HTTP_422_RE = re.compile(_HTTP_422_PATTERN, re.IGNORECASE)
+
+_ERROR_MARKER_RE_V1 = re.compile(
     r"\b(ERROR|FATAL|PANIC|CRITICAL|EXCEPTION|TRACEBACK|500|503)\b",
+    re.IGNORECASE,
+)
+
+_ERROR_MARKER_RE = re.compile(
+    r"\b(?:ERROR|FATAL|PANIC|CRITICAL|EXCEPTION|TRACEBACK)\b|" + _HTTP_5XX_PATTERN,
     re.IGNORECASE,
 )
 
@@ -43,7 +61,13 @@ _CLASS_PATTERNS: dict[str, list[re.Pattern[str]]] = {
         re.compile(r"timed?\s*out|timeout|statement timeout|canceling statement due to|deadline exceeded|connect_timeout|max_execution_time|execution time exceeded", re.IGNORECASE),
     ],
     "missing_file": [
-        re.compile(r"filenotfounderror|no such file or directory|cannot open file|does not exist|enoent|missing.*(file|directory|dir|socket)", re.IGNORECASE),
+        re.compile(
+            r"filenotfounderror|no such file or directory|cannot open file|enoent|"
+            r"missing.*(file|directory|dir|socket)|"
+            r"(?:(?:file|directory|dir|path|socket|folder|script|binary|library|module|config(?:uration)?\s+file|control\s+file)\b[^\n]{0,80}\bdoes not exist\b|"
+            r"\bcould not open\b[^\n]{0,80}\bdoes not exist\b)",
+            re.IGNORECASE,
+        ),
     ],
     "db_lock": [
         re.compile(r"database is locked|\bdeadlock\b|could not obtain lock|lock wait timeout|operationalerror.*lock|row lock", re.IGNORECASE),
@@ -52,10 +76,58 @@ _CLASS_PATTERNS: dict[str, list[re.Pattern[str]]] = {
         re.compile(r"invalid payment amount|amount must be positive|invalid value for parameter|out of range|syntax error at or near|incorrect .* value|rejected .* amount|unrecognized configuration parameter|unknown variable", re.IGNORECASE),
     ],
     "missing_field": [
-        re.compile(r"422|unprocessable entity|field required|missing required|doesn't have a default value|null value in column|not-null constraint|unrecognized configuration parameter", re.IGNORECASE),
+        re.compile(_HTTP_422_PATTERN + r"|unprocessable entity|field required|missing required|doesn't have a default value|null value in column|not-null constraint|unrecognized configuration parameter", re.IGNORECASE),
     ],
     "permission_or_auth": [
         re.compile(r"permission denied|access denied|authentication failed|password authentication|not authorized|eacces|eperm|insufficient privilege", re.IGNORECASE),
+    ],
+}
+
+_BASE_CLASS_PATTERNS: dict[str, list[re.Pattern[str]]] = {
+    cls_id: list(pats) for cls_id, pats in _CLASS_PATTERNS.items()
+}
+
+# Added after seeing FRESH-01..16; FRESH-01..16 are now DEV data.
+_FRESH_DEV_PHRASING_PATTERNS: dict[str, list[re.Pattern[str]]] = {
+    "invalid_input": [
+        re.compile(
+            r"invalid\s+input\s+(?:syntax|value)|invalid\s+syntax\s+for\s+type",
+            re.IGNORECASE,
+        ),
+    ],
+    "pool_exhaustion": [
+        re.compile(
+            r"(?:exceeded|reached|limit|exhausted).{0,40}max_user_connections|max_user_connections.{0,40}(?:exceeded|reached|limit|exhausted)",
+            re.IGNORECASE,
+        ),
+    ],
+    "db_lock": [
+        re.compile(
+            r"lock(?:\(s\)|\s+s|s)?\s+could\s+not\s+be\s+acquired|could\s+not\s+(?:obtain|acquire)\s+(?:a\s+)?lock|lock(?:\(s\)|\s+s|s)?\b.{0,80}\bnowait\b|\bnowait\b.{0,80}\block(?:\(s\)|\s+s|s)?\b",
+            re.IGNORECASE,
+        ),
+    ],
+    "missing_field": [
+        re.compile(
+            r"(?:column|field|attribute|parameter)\s+\S+\s+cannot\s+be\s+null|cannot\s+insert\s+null\s+into",
+            re.IGNORECASE,
+        ),
+    ],
+    "permission_or_auth": [
+        re.compile(
+            r"\b(?:command|privilege(?:s)?)\s+denied\s+(?:to|for)\s+user\b",
+            re.IGNORECASE,
+        ),
+    ],
+}
+for _cls_id, _extra_pats in _FRESH_DEV_PHRASING_PATTERNS.items():
+    _CLASS_PATTERNS[_cls_id].extend(_extra_pats)
+
+_CLASS_PATTERNS_V1: dict[str, list[re.Pattern[str]]] = {
+    **_CLASS_PATTERNS,
+    "missing_field": [
+        re.compile(r"422|unprocessable entity|field required|missing required|doesn't have a default value|null value in column|not-null constraint|unrecognized configuration parameter", re.IGNORECASE),
+        *_FRESH_DEV_PHRASING_PATTERNS["missing_field"],
     ],
 }
 
@@ -103,8 +175,10 @@ def load_valid_classes() -> set[str]:
     return set(CLASS_DISPLAY_NAMES.keys())
 
 
-def infer_cause_class(text: str) -> str:
+def infer_cause_class(text: str, class_order: str = "v2") -> str:
     """Map an incident description or log snippet to one of the 8 taxonomy classes."""
+    if class_order not in ("v1", "v2"):
+        raise ValueError(f"Unsupported class_order: {class_order!r}. Use 'v1' or 'v2'.")
     if not text or not text.strip():
         return "unknown"
     lower = text.lower()
@@ -115,14 +189,27 @@ def infer_cause_class(text: str) -> str:
         return "pool_exhaustion"
     if "no such file" in lower or "filenotfound" in lower or ("directory" in lower and "missing" in lower):
         return "missing_file"
-    if "422" in lower or "required field" in lower or "schema" in lower or "default currency" in lower:
-        return "missing_field"
-    if ("invalid" in lower and "amount" in lower) or "unrecognized configuration parameter" in lower or "unknown variable" in lower:
-        return "invalid_input"
-    if any(k in lower for k in ("permission denied", "access denied", "authentication failed")):
-        return "permission_or_auth"
-    if "timed out" in lower or "timeout" in lower or "slow database queries" in lower:
-        return "timeout"
+    if class_order == "v1":
+        if _HTTP_422_RE.search(text) or "required field" in lower or "schema" in lower or "default currency" in lower:
+            return "missing_field"
+        if ("invalid" in lower and "amount" in lower) or "unrecognized configuration parameter" in lower or "unknown variable" in lower:
+            return "invalid_input"
+        if any(k in lower for k in ("permission denied", "access denied", "authentication failed")):
+            return "permission_or_auth"
+        if "timed out" in lower or "timeout" in lower or "slow database queries" in lower:
+            return "timeout"
+    else:
+        # v2: check specific error phrases before broad fallback words like "schema"
+        if any(k in lower for k in ("permission denied", "access denied", "authentication failed")):
+            return "permission_or_auth"
+        if ("invalid" in lower and "amount" in lower) or "unrecognized configuration parameter" in lower or "unknown variable" in lower:
+            return "invalid_input"
+        if _HTTP_422_RE.search(text) or "required field" in lower or "default currency" in lower:
+            return "missing_field"
+        if "timed out" in lower or "timeout" in lower or "slow database queries" in lower:
+            return "timeout"
+        if "schema" in lower:
+            return "missing_field"
 
     best_cls = "unknown"
     best_hits = 0
@@ -149,19 +236,39 @@ def _strip_log_header(line: str) -> str:
     return parsed.message or line.strip()
 
 
-def analyze_windows_with_drain3(raw_logs: str, preprocess: str = "v1") -> dict[str, Any]:
+def analyze_windows_with_drain3(
+    raw_logs: str,
+    preprocess: str = "v1",
+    header_strip: str = "v2",
+) -> dict[str, Any]:
     """Split logs into healthy vs. error windows and compute Drain3 template frequency lift."""
+    if header_strip not in ("v1", "v2"):
+        raise ValueError(f"Unsupported header_strip: {header_strip!r}. Use 'v1' or 'v2'.")
     cleaned_logs = preprocess_logs(raw_logs, preprocess=preprocess)
     lines = [ln.strip() for ln in cleaned_logs.splitlines() if ln.strip()]
     if not lines:
         return {"healthy_lines": [], "error_lines": [], "surging_templates": []}
 
+    err_marker_re = _ERROR_MARKER_RE_V1 if header_strip == "v1" else _ERROR_MARKER_RE
+    class_patterns = _CLASS_PATTERNS_V1 if header_strip == "v1" else _CLASS_PATTERNS
+
     def _is_fault_line(line: str) -> bool:
-        if _BOOTSTRAP_INFO_RE.search(line):
+        if header_strip == "v1":
+            if _BOOTSTRAP_INFO_RE.search(line):
+                return False
+            return bool(
+                err_marker_re.search(line)
+                or any(p.search(line) for pats in class_patterns.values() for p in pats)
+            )
+        parsed = parse_log_line(line)
+        body = _strip_log_header(line)
+        if _BOOTSTRAP_INFO_RE.search(body):
             return False
+        if parsed.level in _FAULT_LEVELS:
+            return True
         return bool(
-            _ERROR_MARKER_RE.search(line)
-            or any(p.search(line) for pats in _CLASS_PATTERNS.values() for p in pats)
+            err_marker_re.search(body)
+            or any(p.search(body) for pats in class_patterns.values() for p in pats)
         )
 
     first_err_idx: int | None = None
@@ -287,11 +394,19 @@ def rank_root_causes(
     exclude_incident_ids: Iterable[str] | None = None,
     preprocess: str = "v1",
     bonus_mode: str = "v1",
+    header_strip: str = "v2",
 ) -> RootCauseAnalysis:
     """Rank root-cause classes using Drain3 templates, window lift, retrieval, and rule cues."""
     if bonus_mode not in ("v1", "v2"):
         raise ValueError(f"Unsupported bonus_mode: {bonus_mode!r}. Use 'v1' or 'v2'.")
-    win = analyze_windows_with_drain3(raw_logs, preprocess=preprocess)
+    if header_strip not in ("v1", "v2"):
+        raise ValueError(f"Unsupported header_strip: {header_strip!r}. Use 'v1' or 'v2'.")
+    try:
+        win = analyze_windows_with_drain3(raw_logs, preprocess=preprocess, header_strip=header_strip)
+    except TypeError:
+        if header_strip != "v2":
+            raise
+        win = analyze_windows_with_drain3(raw_logs, preprocess=preprocess)
     healthy_lines = win["healthy_lines"]
     error_lines = win["error_lines"]
     surging = win["surging_templates"]
@@ -332,8 +447,12 @@ def rank_root_causes(
             )
 
     # Signal 3: General multi-software rule cues across error lines
-    error_blob = "\n".join(error_lines)
-    for cls_id, patterns in _CLASS_PATTERNS.items():
+    class_patterns = _CLASS_PATTERNS_V1 if header_strip == "v1" else _CLASS_PATTERNS
+    if header_strip == "v2":
+        error_blob = "\n".join(_strip_log_header(ln) for ln in error_lines)
+    else:
+        error_blob = "\n".join(error_lines)
+    for cls_id, patterns in class_patterns.items():
         matched_cnt = sum(1 for p in patterns if p.search(error_blob))
         if matched_cnt > 0:
             scores[cls_id] += 0.35
