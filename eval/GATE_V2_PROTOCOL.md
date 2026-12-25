@@ -1,15 +1,17 @@
-# Version Gate v2 Evaluation Protocol (Pre-Registered)
+# Version Gate v2 Evaluation Protocol (Amended Pre-Registration)
+
+> **Hypothesis vs. Ground Truth:** All `predicted_label_hypothesis` values in `eval/gate_v2_cases.csv` are pre-capture **hypotheses** only. Ground-truth labels come **exclusively** from the 3-trial live Docker runs on the target release defined below.
 
 ## 1. Operational Ground-Truth Definition
 For each case in `eval/gate_v2_cases.csv`, run **3 independent live Docker trials** on the **target** release (`target_image`), recording three binary outcomes per trial:
-- **(a) `reproduces_without_fix` (`yes`/`no`):** Start the target container with default configuration and run the fault scenario without applying the fix. Does the fault reproduce?
-- **(b) `resolved_with_fix` (`yes`/`no`):** Start a fresh target container with `option=fix_value` applied and re-run the same fault scenario. Is the fault resolved? (Recorded as `no` if the server fails to start.)
-- **(c) `fix_errors_on_startup` (`yes`/`no`):** Does passing `option=fix_value` cause the target server to reject the option and exit with an error on startup?
+- **(a) `reproduces_without_fix` (`yes`/`no`):** Start the target container with default configuration and run `fault_check_command`. Does `fault_observed_if` occur?
+- **(b) `resolved_with_fix` (`yes`/`no`):** Start a fresh target container with `fix_applied_via` (`option=fix_value`) and re-run `fault_check_command`. Is the fault resolved? (Recorded as `no` if the server fails to start.)
+- **(c) `fix_errors_on_startup` (`yes`/`no`):** Does passing `fix_applied_via` cause the target server to reject the option and exit with an error on startup?
 
 ### Majority Rule (2 of 3 Trials)
-A trial outcome (`a`, `b`, or `c`) is assigned its majority value across the 3 trials (`>= 2/3` agreement). If any case exhibits non-deterministic disagreement that prevents a clean label, it is flagged explicitly in the report rather than silently dropped.
+A trial outcome (`a`, `b`, or `c`) counts if at least **2 of 3** trials agree. Any non-deterministic disagreement is reported explicitly.
 
-### Ground-Truth Labels
+### Operational Ground-Truth Labels
 | Operational Label | Condition (2-of-3 Majority on Target Release) |
 | :--- | :--- |
 | `OBSOLETE_REJECTED` | `fix_errors_on_startup == yes` |
@@ -19,24 +21,28 @@ A trial outcome (`a`, `b`, or `c`) is assigned its majority value across the 3 t
 
 ---
 
-## 2. Pre-Registered Verdict Mapping (Before Any Run)
-Our version gate (`backend/src/version_gate_v2.py` / `backend/src/db_options.py`) emits one of four verdicts: `VALID`, `OBSOLETE`, `NEEDS_REVIEW`, `CANNOT_COMPARE`.
-
-| Gate Verdict | Correct Operational Label(s) | Evaluation Interpretation |
-| :--- | :--- | :--- |
-| `VALID` | `VALID` | Safe and still needed on target. Wrong if ground truth is `OBSOLETE_REJECTED` (unsafe apply), `REDUNDANT` (unnecessary change), or `INEFFECTIVE`. |
-| `OBSOLETE` | `OBSOLETE_REJECTED` | Correctly blocks a fix that the target server rejects. Wrong if ground truth is `VALID` (false rejection). |
-| `NEEDS_REVIEW` | `REDUNDANT`, `INEFFECTIVE` | Conservative escalation when an option exists but its default/behavior changed or requires verification. Counted as **abstained/flagged** (never an unsafe apply) when reporting selective accuracy, and scored explicitly against `REDUNDANT` / `INEFFECTIVE` in the 4-class confusion matrix. |
-| `CANNOT_COMPARE` | *(abstain — no option metadata available)* | Counted as abstention (not a wrong answer, not a correct classification). |
-
-We will report both:
-1. **Strict 4-class / binary safety metrics:** exact match under the table above, plus **Unsafe Apply Rate** (predicting `VALID` when ground truth is `OBSOLETE_REJECTED`) and **False Rejection Rate** (predicting `OBSOLETE` when ground truth is `VALID`).
-2. **Redundancy Exposure:** how often an option-existence gate predicts `VALID` on `REDUNDANT` cases where the target default already solved the fault.
+## 2. Pre-Registered Gate Rule (Exact)
+Given the source and target option catalogs (`backend/data/db_options/*.txt`):
+1. **Option missing in target catalog** -> `OBSOLETE`
+2. **Option present in both catalogs and default changed** -> `NEEDS_REVIEW` with evidence `"default X -> Y"`
+3. **Option present in both catalogs and default unchanged** -> `VALID`
+4. **Catalog unavailable for source or target** -> `CANNOT_COMPARE`
 
 ---
 
-## 3. Baselines
+## 3. Scoring Metrics (Pre-Registered)
+**Important:** `NEEDS_REVIEW` is **not** counted as correct for any ground-truth label.
+
+We report four primary metrics for our gate and every baseline:
+1. **Exact Match:** fraction of all cases where the verdict matches ground truth (`VALID` on `VALID`, `OBSOLETE` on `OBSOLETE_REJECTED`). Neither `NEEDS_REVIEW` nor `CANNOT_COMPARE` counts as an exact match.
+2. **Unsafe-VALID Rate:** fraction of `OBSOLETE_REJECTED` ground-truth cases where the gate predicts `VALID` (also reported as raw count `k / n_obsolete`).
+3. **False-Block Rate:** fraction of `VALID` ground-truth cases where the gate predicts `OBSOLETE` or `NEEDS_REVIEW` (also reported as raw count `k / n_valid`).
+4. **`NEEDS_REVIEW` Escalation Share:** fraction of all cases escalated to `NEEDS_REVIEW` (`k / n_total`), broken down by ground-truth label (`REDUNDANT`, `VALID`, `OBSOLETE_REJECTED`, `INEFFECTIVE`).
+
+---
+
+## 4. Baselines
 All baselines are evaluated on the exact same `eval/gate_v2_cases.csv` cases:
-- **`B0` (Always `VALID`):** Predicts `VALID` for every case regardless of version or option.
-- **`B1` (Version String Differs → `OBSOLETE`):** Predicts `OBSOLETE` whenever `source_image != target_image`, else `VALID`.
-- **`B2` (Option Exists → `VALID`):** Checks only whether `option` exists in the target release's option list (`backend/data/db_options/*.txt`); predicts `VALID` if present, `OBSOLETE` if absent.
+- **`B0` (Always `VALID`):** Predicts `VALID` for every case.
+- **`B1` (Version String Differs -> `OBSOLETE`):** Predicts `OBSOLETE` whenever `source_image != target_image`, else `VALID`.
+- **`B2` (Option Exists -> `VALID`):** Checks only whether `option` exists in the target catalog; predicts `VALID` if present, `OBSOLETE` if absent.
