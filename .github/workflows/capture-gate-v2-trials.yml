@@ -2,6 +2,12 @@ name: Capture Gate v2 3-Trial Ground Truth
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - gate-v2
+    paths:
+      - "eval/capture_gate_v2_trials.py"
+      - ".github/workflows/capture-gate-v2-trials.yml"
 
 permissions:
   contents: write
