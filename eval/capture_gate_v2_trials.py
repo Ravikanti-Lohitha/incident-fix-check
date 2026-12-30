@@ -170,10 +170,35 @@ def check_fault(name: str, case_id: str, software: str) -> tuple[bool, str]:
         val = out.strip().splitlines()[-1] if out.strip() else ""
         return (rc != 0 or val == "1024"), f"rc={rc} len={val!r} err={err.strip()[:120]!r}"
     if case_id == "GATE-08":
-        sql = "CREATE DATABASE t_sp; CREATE PROCEDURE t_sp.rec(IN n INT) BEGIN IF n > 0 THEN CALL t_sp.rec(n-1); END IF; END; CALL t_sp.rec(3);"
-        rc, out, err = exec_sql(name, software, sql)
+        sql = (
+            "CREATE DATABASE t_sp;\n"
+            "USE t_sp;\n"
+            "DELIMITER //\n"
+            "CREATE PROCEDURE rec(IN n INT)\n"
+            "BEGIN\n"
+            "  IF n > 0 THEN\n"
+            "    CALL rec(n - 1);\n"
+            "  END IF;\n"
+            "END //\n"
+            "DELIMITER ;\n"
+            "CALL rec(3);\n"
+        )
+        proc = subprocess.run(
+            ["docker", "exec", "-i", "-e", "MYSQL_PWD=testpass", name, "mysql", "-uroot", "-N", "-B"],
+            input=sql,
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+        rc, out, err = proc.returncode, proc.stdout, proc.stderr
         _assert_no_conn_error(case_id, rc, err)
-        return (rc != 0 or "1456" in err), f"rc={rc} err={err.strip()[:140]!r}"
+        low_err = err.lower()
+        if "error 1064" in low_err or "sql syntax" in low_err:
+            raise RuntimeError(f"Harness SQL syntax error during {case_id}: {err.strip()[:220]}")
+        fault = ("1456" in err) or ("recursive limit" in low_err)
+        if rc != 0 and not fault:
+            raise RuntimeError(f"Unexpected error during {case_id}: rc={rc} err={err.strip()[:220]}")
+        return fault, f"rc={rc} err={err.strip()[:140]!r}"
     if case_id == "GATE-09":
         rc, out, err = exec_sql(name, software, "SELECT pg_sleep(2);", timeout=30)
         timed_out = "canceling statement due to statement timeout" in (out + "\n" + err).lower()
