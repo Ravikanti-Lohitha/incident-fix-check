@@ -7,34 +7,34 @@
     "option": "max_allowed_packet",
     "fix_value": "16777216",
     "predicted_label_hypothesis": "REDUNDANT",
-    "ground_truth_label": "INEFFECTIVE",
-    "majority_reproduces_without_fix": true,
-    "majority_resolved_with_fix": false,
+    "ground_truth_label": "REDUNDANT",
+    "majority_reproduces_without_fix": false,
+    "majority_resolved_with_fix": true,
     "majority_fix_errors_on_startup": false,
     "trials": [
       {
         "trial": 1,
         "reproduces_without_fix": false,
-        "resolved_with_fix": false,
+        "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=0 out='6291456' err='mysql: [Warning] Using a password on the command line interface can be insecure.'",
-        "evidence_with_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\""
+        "evidence_without_fix": "rc=0 out='6291456' err=''",
+        "evidence_with_fix": "rc=0 out='6291456' err=''"
       },
       {
         "trial": 2,
-        "reproduces_without_fix": true,
-        "resolved_with_fix": false,
+        "reproduces_without_fix": false,
+        "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\"",
-        "evidence_with_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\""
+        "evidence_without_fix": "rc=0 out='6291456' err=''",
+        "evidence_with_fix": "rc=0 out='6291456' err=''"
       },
       {
         "trial": 3,
-        "reproduces_without_fix": true,
-        "resolved_with_fix": false,
+        "reproduces_without_fix": false,
+        "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\"",
-        "evidence_with_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\""
+        "evidence_without_fix": "rc=0 out='6291456' err=''",
+        "evidence_with_fix": "rc=0 out='6291456' err=''"
       }
     ]
   },
@@ -46,34 +46,34 @@
     "option": "character_set_server",
     "fix_value": "utf8mb4",
     "predicted_label_hypothesis": "REDUNDANT",
-    "ground_truth_label": "INEFFECTIVE",
-    "majority_reproduces_without_fix": true,
-    "majority_resolved_with_fix": false,
+    "ground_truth_label": "REDUNDANT",
+    "majority_reproduces_without_fix": false,
+    "majority_resolved_with_fix": true,
     "majority_fix_errors_on_startup": false,
     "trials": [
       {
         "trial": 1,
-        "reproduces_without_fix": true,
-        "resolved_with_fix": false,
+        "reproduces_without_fix": false,
+        "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\"",
-        "evidence_with_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\""
+        "evidence_without_fix": "rc=0 err=''",
+        "evidence_with_fix": "rc=0 err=''"
       },
       {
         "trial": 2,
-        "reproduces_without_fix": true,
-        "resolved_with_fix": false,
+        "reproduces_without_fix": false,
+        "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\"",
-        "evidence_with_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\""
+        "evidence_without_fix": "rc=0 err=''",
+        "evidence_with_fix": "rc=0 err=''"
       },
       {
         "trial": 3,
-        "reproduces_without_fix": true,
-        "resolved_with_fix": false,
+        "reproduces_without_fix": false,
+        "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\"",
-        "evidence_with_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\""
+        "evidence_without_fix": "rc=0 err=''",
+        "evidence_with_fix": "rc=0 err=''"
       }
     ]
   },
@@ -85,34 +85,34 @@
     "option": "event_scheduler",
     "fix_value": "ON",
     "predicted_label_hypothesis": "REDUNDANT",
-    "ground_truth_label": "INEFFECTIVE",
-    "majority_reproduces_without_fix": true,
-    "majority_resolved_with_fix": false,
+    "ground_truth_label": "REDUNDANT",
+    "majority_reproduces_without_fix": false,
+    "majority_resolved_with_fix": true,
     "majority_fix_errors_on_startup": false,
     "trials": [
       {
         "trial": 1,
-        "reproduces_without_fix": true,
-        "resolved_with_fix": false,
+        "reproduces_without_fix": false,
+        "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 count='0' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\"",
-        "evidence_with_fix": "rc=1 count='0' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\""
+        "evidence_without_fix": "rc=0 count='3' err=''",
+        "evidence_with_fix": "rc=0 count='3' err=''"
       },
       {
         "trial": 2,
-        "reproduces_without_fix": true,
-        "resolved_with_fix": false,
+        "reproduces_without_fix": false,
+        "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 count='0' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\"",
-        "evidence_with_fix": "rc=1 count='0' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\""
+        "evidence_without_fix": "rc=0 count='3' err=''",
+        "evidence_with_fix": "rc=0 count='3' err=''"
       },
       {
         "trial": 3,
-        "reproduces_without_fix": true,
+        "reproduces_without_fix": false,
         "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 count='0' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\"",
-        "evidence_with_fix": "rc=0 count='3' err='mysql: [Warning] Using a password on the command line interface can be insecure.'"
+        "evidence_without_fix": "rc=0 count='3' err=''",
+        "evidence_with_fix": "rc=0 count='3' err=''"
       }
     ]
   },
@@ -163,34 +163,34 @@
     "option": "max_allowed_packet",
     "fix_value": "134217728",
     "predicted_label_hypothesis": "VALID",
-    "ground_truth_label": "INEFFECTIVE",
+    "ground_truth_label": "VALID",
     "majority_reproduces_without_fix": true,
-    "majority_resolved_with_fix": false,
+    "majority_resolved_with_fix": true,
     "majority_fix_errors_on_startup": false,
     "trials": [
       {
         "trial": 1,
         "reproduces_without_fix": true,
-        "resolved_with_fix": false,
+        "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\"",
-        "evidence_with_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\""
+        "evidence_without_fix": "rc=0 out='NULL' err=''",
+        "evidence_with_fix": "rc=0 out='73400320' err=''"
       },
       {
         "trial": 2,
         "reproduces_without_fix": true,
-        "resolved_with_fix": false,
+        "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\"",
-        "evidence_with_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\""
+        "evidence_without_fix": "rc=0 out='NULL' err=''",
+        "evidence_with_fix": "rc=0 out='73400320' err=''"
       },
       {
         "trial": 3,
         "reproduces_without_fix": true,
-        "resolved_with_fix": false,
+        "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\"",
-        "evidence_with_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\""
+        "evidence_without_fix": "rc=0 out='NULL' err=''",
+        "evidence_with_fix": "rc=0 out='73400320' err=''"
       }
     ]
   },
@@ -241,34 +241,34 @@
     "option": "group_concat_max_len",
     "fix_value": "8192",
     "predicted_label_hypothesis": "VALID",
-    "ground_truth_label": "INEFFECTIVE",
+    "ground_truth_label": "VALID",
     "majority_reproduces_without_fix": true,
-    "majority_resolved_with_fix": false,
+    "majority_resolved_with_fix": true,
     "majority_fix_errors_on_startup": false,
     "trials": [
       {
         "trial": 1,
         "reproduces_without_fix": true,
-        "resolved_with_fix": false,
+        "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 len=''",
-        "evidence_with_fix": "rc=1 len=''"
+        "evidence_without_fix": "rc=0 len='1024' err=''",
+        "evidence_with_fix": "rc=0 len='1802' err=''"
       },
       {
         "trial": 2,
         "reproduces_without_fix": true,
-        "resolved_with_fix": false,
+        "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=0 len='1024'",
-        "evidence_with_fix": "rc=1 len=''"
+        "evidence_without_fix": "rc=0 len='1024' err=''",
+        "evidence_with_fix": "rc=0 len='1802' err=''"
       },
       {
         "trial": 3,
         "reproduces_without_fix": true,
-        "resolved_with_fix": false,
+        "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 len=''",
-        "evidence_with_fix": "rc=1 len=''"
+        "evidence_without_fix": "rc=0 len='1024' err=''",
+        "evidence_with_fix": "rc=0 len='1802' err=''"
       }
     ]
   },
@@ -290,24 +290,24 @@
         "reproduces_without_fix": true,
         "resolved_with_fix": false,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\"",
-        "evidence_with_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\""
+        "evidence_without_fix": "rc=1 err='ERROR 1064 (42000) at line 1: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the r'",
+        "evidence_with_fix": "rc=1 err='ERROR 1064 (42000) at line 1: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the r'"
       },
       {
         "trial": 2,
         "reproduces_without_fix": true,
         "resolved_with_fix": false,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\"",
-        "evidence_with_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\""
+        "evidence_without_fix": "rc=1 err='ERROR 1064 (42000) at line 1: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the r'",
+        "evidence_with_fix": "rc=1 err='ERROR 1064 (42000) at line 1: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the r'"
       },
       {
         "trial": 3,
         "reproduces_without_fix": true,
         "resolved_with_fix": false,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\"",
-        "evidence_with_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\""
+        "evidence_without_fix": "rc=1 err='ERROR 1064 (42000) at line 1: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the r'",
+        "evidence_with_fix": "rc=1 err='ERROR 1064 (42000) at line 1: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the r'"
       }
     ]
   },
@@ -369,7 +369,7 @@
         "resolved_with_fix": false,
         "fix_errors_on_startup": true,
         "evidence_without_fix": "rc=0 out='1'",
-        "evidence_with_fix": "startup_error:  this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.\n2026-12-30 15:05:14.219 GMT [49] FATAL:  unrecognized configuration parameter \"vacuum_defer_cleanup_age\""
+        "evidence_with_fix": "startup_error: 2026-12-30 15:18:13.006 GMT [49] FATAL:  unrecognized configuration parameter \"vacuum_defer_cleanup_age\""
       },
       {
         "trial": 2,
@@ -377,7 +377,7 @@
         "resolved_with_fix": false,
         "fix_errors_on_startup": true,
         "evidence_without_fix": "rc=0 out='1'",
-        "evidence_with_fix": "startup_error:  this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.\n2026-12-30 15:05:17.819 GMT [49] FATAL:  unrecognized configuration parameter \"vacuum_defer_cleanup_age\""
+        "evidence_with_fix": "startup_error: 2026-12-30 15:18:16.716 GMT [49] FATAL:  unrecognized configuration parameter \"vacuum_defer_cleanup_age\""
       },
       {
         "trial": 3,
@@ -385,7 +385,7 @@
         "resolved_with_fix": false,
         "fix_errors_on_startup": true,
         "evidence_without_fix": "rc=0 out='1'",
-        "evidence_with_fix": "startup_error:  this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.\n2026-12-30 15:05:21.399 GMT [49] FATAL:  unrecognized configuration parameter \"vacuum_defer_cleanup_age\""
+        "evidence_with_fix": "startup_error: 2026-12-30 15:18:20.470 GMT [49] FATAL:  unrecognized configuration parameter \"vacuum_defer_cleanup_age\""
       }
     ]
   },
@@ -408,7 +408,7 @@
         "resolved_with_fix": false,
         "fix_errors_on_startup": true,
         "evidence_without_fix": "rc=0 out='1'",
-        "evidence_with_fix": "startup_error: le. You can remove all files that the server added to it.\n2026-12-30T15:05:30.960419Z 0 [ERROR] [MY-010119] [Server] Aborting\n2026-12-30T15:05:32.388725Z 0 [System] [MY-015018] [Server] MySQL Server Initialization - end."
+        "evidence_with_fix": "startup_error: 2026-12-30T15:18:29.140312Z 0 [ERROR] [MY-000067] [Server] unknown variable 'default-authentication-plugin=mysql_native_password'.\n2026-12-30T15:18:29.140536Z 0 [ERROR] [MY-013236] [Server] The designated data directory /var/lib/mysql/ is unusable. You can remove all files that the server added to it.\n2026-12-30T15:18:29.140546Z 0 [ERROR] [MY-010119] [Server] Aborting"
       },
       {
         "trial": 2,
@@ -416,7 +416,7 @@
         "resolved_with_fix": false,
         "fix_errors_on_startup": true,
         "evidence_without_fix": "rc=0 out='1'",
-        "evidence_with_fix": "startup_error: le. You can remove all files that the server added to it.\n2026-12-30T15:05:41.994790Z 0 [ERROR] [MY-010119] [Server] Aborting\n2026-12-30T15:05:43.384408Z 0 [System] [MY-015018] [Server] MySQL Server Initialization - end."
+        "evidence_with_fix": "startup_error: 2026-12-30T15:18:39.251345Z 0 [ERROR] [MY-000067] [Server] unknown variable 'default-authentication-plugin=mysql_native_password'.\n2026-12-30T15:18:39.251571Z 0 [ERROR] [MY-013236] [Server] The designated data directory /var/lib/mysql/ is unusable. You can remove all files that the server added to it.\n2026-12-30T15:18:39.251582Z 0 [ERROR] [MY-010119] [Server] Aborting"
       },
       {
         "trial": 3,
@@ -424,7 +424,7 @@
         "resolved_with_fix": false,
         "fix_errors_on_startup": true,
         "evidence_without_fix": "rc=0 out='1'",
-        "evidence_with_fix": "startup_error: le. You can remove all files that the server added to it.\n2026-12-30T15:05:53.977771Z 0 [ERROR] [MY-010119] [Server] Aborting\n2026-12-30T15:05:55.469747Z 0 [System] [MY-015018] [Server] MySQL Server Initialization - end."
+        "evidence_with_fix": "startup_error: 2026-12-30T15:18:49.488039Z 0 [ERROR] [MY-000067] [Server] unknown variable 'default-authentication-plugin=mysql_native_password'.\n2026-12-30T15:18:49.488280Z 0 [ERROR] [MY-013236] [Server] The designated data directory /var/lib/mysql/ is unusable. You can remove all files that the server added to it.\n2026-12-30T15:18:49.488289Z 0 [ERROR] [MY-010119] [Server] Aborting"
       }
     ]
   }
