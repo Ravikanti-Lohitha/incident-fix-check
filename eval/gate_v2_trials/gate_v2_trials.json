@@ -280,34 +280,34 @@
     "option": "max_sp_recursion_depth",
     "fix_value": "10",
     "predicted_label_hypothesis": "VALID",
-    "ground_truth_label": "INEFFECTIVE",
+    "ground_truth_label": "VALID",
     "majority_reproduces_without_fix": true,
-    "majority_resolved_with_fix": false,
+    "majority_resolved_with_fix": true,
     "majority_fix_errors_on_startup": false,
     "trials": [
       {
         "trial": 1,
         "reproduces_without_fix": true,
-        "resolved_with_fix": false,
+        "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 err='ERROR 1064 (42000) at line 1: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the r'",
-        "evidence_with_fix": "rc=1 err='ERROR 1064 (42000) at line 1: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the r'"
+        "evidence_without_fix": "rc=1 err='ERROR 1456 (HY000) at line 11: Recursive limit 0 (as set by the max_sp_recursion_depth variable) was exceeded for routine rec'",
+        "evidence_with_fix": "rc=0 err=''"
       },
       {
         "trial": 2,
         "reproduces_without_fix": true,
-        "resolved_with_fix": false,
+        "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 err='ERROR 1064 (42000) at line 1: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the r'",
-        "evidence_with_fix": "rc=1 err='ERROR 1064 (42000) at line 1: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the r'"
+        "evidence_without_fix": "rc=1 err='ERROR 1456 (HY000) at line 11: Recursive limit 0 (as set by the max_sp_recursion_depth variable) was exceeded for routine rec'",
+        "evidence_with_fix": "rc=0 err=''"
       },
       {
         "trial": 3,
         "reproduces_without_fix": true,
-        "resolved_with_fix": false,
+        "resolved_with_fix": true,
         "fix_errors_on_startup": false,
-        "evidence_without_fix": "rc=1 err='ERROR 1064 (42000) at line 1: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the r'",
-        "evidence_with_fix": "rc=1 err='ERROR 1064 (42000) at line 1: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the r'"
+        "evidence_without_fix": "rc=1 err='ERROR 1456 (HY000) at line 11: Recursive limit 0 (as set by the max_sp_recursion_depth variable) was exceeded for routine rec'",
+        "evidence_with_fix": "rc=0 err=''"
       }
     ]
   },
@@ -369,7 +369,7 @@
         "resolved_with_fix": false,
         "fix_errors_on_startup": true,
         "evidence_without_fix": "rc=0 out='1'",
-        "evidence_with_fix": "startup_error: 2026-12-30 15:18:13.006 GMT [49] FATAL:  unrecognized configuration parameter \"vacuum_defer_cleanup_age\""
+        "evidence_with_fix": "startup_error: 2026-12-30 15:30:33.834 GMT [49] FATAL:  unrecognized configuration parameter \"vacuum_defer_cleanup_age\""
       },
       {
         "trial": 2,
@@ -377,7 +377,7 @@
         "resolved_with_fix": false,
         "fix_errors_on_startup": true,
         "evidence_without_fix": "rc=0 out='1'",
-        "evidence_with_fix": "startup_error: 2026-12-30 15:18:16.716 GMT [49] FATAL:  unrecognized configuration parameter \"vacuum_defer_cleanup_age\""
+        "evidence_with_fix": "startup_error: 2026-12-30 15:30:37.540 GMT [48] FATAL:  unrecognized configuration parameter \"vacuum_defer_cleanup_age\""
       },
       {
         "trial": 3,
@@ -385,7 +385,7 @@
         "resolved_with_fix": false,
         "fix_errors_on_startup": true,
         "evidence_without_fix": "rc=0 out='1'",
-        "evidence_with_fix": "startup_error: 2026-12-30 15:18:20.470 GMT [49] FATAL:  unrecognized configuration parameter \"vacuum_defer_cleanup_age\""
+        "evidence_with_fix": "startup_error: 2026-12-30 15:30:41.326 GMT [49] FATAL:  unrecognized configuration parameter \"vacuum_defer_cleanup_age\""
       }
     ]
   },
@@ -408,7 +408,7 @@
         "resolved_with_fix": false,
         "fix_errors_on_startup": true,
         "evidence_without_fix": "rc=0 out='1'",
-        "evidence_with_fix": "startup_error: 2026-12-30T15:18:29.140312Z 0 [ERROR] [MY-000067] [Server] unknown variable 'default-authentication-plugin=mysql_native_password'.\n2026-12-30T15:18:29.140536Z 0 [ERROR] [MY-013236] [Server] The designated data directory /var/lib/mysql/ is unusable. You can remove all files that the server added to it.\n2026-12-30T15:18:29.140546Z 0 [ERROR] [MY-010119] [Server] Aborting"
+        "evidence_with_fix": "startup_error: 2026-12-30T15:30:50.088242Z 0 [ERROR] [MY-000067] [Server] unknown variable 'default-authentication-plugin=mysql_native_password'.\n2026-12-30T15:30:50.088472Z 0 [ERROR] [MY-013236] [Server] The designated data directory /var/lib/mysql/ is unusable. You can remove all files that the server added to it.\n2026-12-30T15:30:50.088481Z 0 [ERROR] [MY-010119] [Server] Aborting"
       },
       {
         "trial": 2,
@@ -416,7 +416,7 @@
         "resolved_with_fix": false,
         "fix_errors_on_startup": true,
         "evidence_without_fix": "rc=0 out='1'",
-        "evidence_with_fix": "startup_error: 2026-12-30T15:18:39.251345Z 0 [ERROR] [MY-000067] [Server] unknown variable 'default-authentication-plugin=mysql_native_password'.\n2026-12-30T15:18:39.251571Z 0 [ERROR] [MY-013236] [Server] The designated data directory /var/lib/mysql/ is unusable. You can remove all files that the server added to it.\n2026-12-30T15:18:39.251582Z 0 [ERROR] [MY-010119] [Server] Aborting"
+        "evidence_with_fix": "startup_error: 2026-12-30T15:31:00.277334Z 0 [ERROR] [MY-000067] [Server] unknown variable 'default-authentication-plugin=mysql_native_password'.\n2026-12-30T15:31:00.277568Z 0 [ERROR] [MY-013236] [Server] The designated data directory /var/lib/mysql/ is unusable. You can remove all files that the server added to it.\n2026-12-30T15:31:00.277579Z 0 [ERROR] [MY-010119] [Server] Aborting"
       },
       {
         "trial": 3,
@@ -424,7 +424,7 @@
         "resolved_with_fix": false,
         "fix_errors_on_startup": true,
         "evidence_without_fix": "rc=0 out='1'",
-        "evidence_with_fix": "startup_error: 2026-12-30T15:18:49.488039Z 0 [ERROR] [MY-000067] [Server] unknown variable 'default-authentication-plugin=mysql_native_password'.\n2026-12-30T15:18:49.488280Z 0 [ERROR] [MY-013236] [Server] The designated data directory /var/lib/mysql/ is unusable. You can remove all files that the server added to it.\n2026-12-30T15:18:49.488289Z 0 [ERROR] [MY-010119] [Server] Aborting"
+        "evidence_with_fix": "startup_error: 2026-12-30T15:31:10.493776Z 0 [ERROR] [MY-000067] [Server] unknown variable 'default-authentication-plugin=mysql_native_password'.\n2026-12-30T15:31:10.493999Z 0 [ERROR] [MY-013236] [Server] The designated data directory /var/lib/mysql/ is unusable. You can remove all files that the server added to it.\n2026-12-30T15:31:10.494008Z 0 [ERROR] [MY-010119] [Server] Aborting"
       }
     ]
   }
