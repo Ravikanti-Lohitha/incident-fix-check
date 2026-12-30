@@ -27,7 +27,7 @@ def start_and_wait(
     software: str,
     image: str,
     extra_args: list[str],
-    wait_s: int = 45,
+    wait_s: int = 90,
 ) -> tuple[bool, str]:
     rm_container(name)
     env = (
@@ -45,24 +45,44 @@ def start_and_wait(
         rc_i, state, _ = run_cmd(["docker", "inspect", "-f", "{{.State.Running}}", name], timeout=15)
         if rc_i != 0 or state.strip() != "true":
             _, lo, le = run_cmd(["docker", "logs", name], timeout=15)
-            return False, (lo + "\n" + le).strip()
+            combined = (lo + "\n" + le).strip()
+            key_lines = [
+                ln for ln in combined.splitlines()
+                if any(k in ln.lower() for k in ("error", "fatal", "unknown variable", "unrecognized configuration", "aborting"))
+            ]
+            return False, ("\n".join(key_lines[-8:]) if key_lines else combined)
         if software == "postgresql":
             rc_p, _, _ = run_cmd(["docker", "exec", name, "pg_isready", "-U", "postgres"], timeout=15)
             if rc_p == 0:
                 time.sleep(1.0)
                 return True, ""
         else:
-            rc_m, _, _ = run_cmd(
-                ["docker", "exec", name, "mysqladmin", "ping", "-uroot", "-ptestpass", "--silent"],
+            rc_tcp, out_tcp, _ = run_cmd(
+                [
+                    "docker", "exec", "-e", "MYSQL_PWD=testpass", name,
+                    "mysql", "-h", "127.0.0.1", "-P", "3306", "-uroot", "-N", "-B", "-e", "SELECT 1;",
+                ],
                 timeout=15,
             )
-            if rc_m == 0:
-                time.sleep(1.0)
-                return True, ""
+            if rc_tcp == 0 and out_tcp.strip().splitlines()[-1:] == ["1"]:
+                rc_sock, out_sock, _ = run_cmd(
+                    [
+                        "docker", "exec", "-e", "MYSQL_PWD=testpass", name,
+                        "mysql", "-uroot", "-N", "-B", "-e", "SELECT 1;",
+                    ],
+                    timeout=15,
+                )
+                if rc_sock == 0 and out_sock.strip().splitlines()[-1:] == ["1"]:
+                    return True, ""
         time.sleep(1.0)
 
     _, lo, le = run_cmd(["docker", "logs", name], timeout=15)
-    return False, (lo + "\n" + le).strip()
+    combined = (lo + "\n" + le).strip()
+    key_lines = [
+        ln for ln in combined.splitlines()
+        if any(k in ln.lower() for k in ("error", "fatal", "unknown variable", "unrecognized configuration", "aborting"))
+    ]
+    return False, ("\n".join(key_lines[-8:]) if key_lines else combined)
 
 
 def exec_sql(name: str, software: str, sql: str, timeout: int = 45) -> tuple[int, str, str]:
@@ -72,7 +92,7 @@ def exec_sql(name: str, software: str, sql: str, timeout: int = 45) -> tuple[int
             timeout=timeout,
         )
     return run_cmd(
-        ["docker", "exec", name, "mysql", "-uroot", "-ptestpass", "-N", "-B", "-e", sql],
+        ["docker", "exec", "-e", "MYSQL_PWD=testpass", name, "mysql", "-uroot", "-N", "-B", "-e", sql],
         timeout=timeout,
     )
 
@@ -103,19 +123,28 @@ def get_flags(case_id: str, with_fix: bool) -> list[str]:
     raise ValueError(f"Unknown case_id: {case_id}")
 
 
+def _assert_no_conn_error(case_id: str, rc: int, err: str) -> None:
+    low = err.lower()
+    if rc != 0 and any(tok in low for tok in ("error 2002", "error 2003", "error 2013", "can't connect to local mysql", "lost connection to mysql")):
+        raise RuntimeError(f"Harness connection error during {case_id}: {err.strip()[:220]}")
+
+
 def check_fault(name: str, case_id: str, software: str) -> tuple[bool, str]:
     """Return (fault_observed, evidence_snippet)."""
     if case_id == "GATE-01":
         rc, out, err = exec_sql(name, software, "SELECT LENGTH(REPEAT('a', 6291456));")
+        _assert_no_conn_error(case_id, rc, err)
         val = out.strip().splitlines()[-1] if out.strip() else ""
         return (rc != 0 or val != "6291456"), f"rc={rc} out={val!r} err={err.strip()[:120]!r}"
     if case_id == "GATE-02":
         sql = "CREATE DATABASE t_cs; CREATE TABLE t_cs.m(s VARCHAR(16)); INSERT INTO t_cs.m VALUES (CONVERT(UNHEX('F09F9880') USING utf8mb4));"
         rc, out, err = exec_sql(name, software, sql)
+        _assert_no_conn_error(case_id, rc, err)
         return (rc != 0 or "1366" in err or "Incorrect string value" in err), f"rc={rc} err={err.strip()[:140]!r}"
     if case_id == "GATE-03":
         sql = "CREATE DATABASE t_ev; CREATE TABLE t_ev.ticks(n INT); CREATE EVENT t_ev.e1 ON SCHEDULE EVERY 1 SECOND DO INSERT INTO t_ev.ticks VALUES (1); SELECT SLEEP(2.5); SELECT COUNT(*) FROM t_ev.ticks;"
         rc, out, err = exec_sql(name, software, sql)
+        _assert_no_conn_error(case_id, rc, err)
         lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
         cnt = lines[-1] if lines else "0"
         return (rc != 0 or cnt == "0"), f"rc={rc} count={cnt!r} err={err.strip()[:120]!r}"
@@ -124,6 +153,7 @@ def check_fault(name: str, case_id: str, software: str) -> tuple[bool, str]:
         return (rc != 0 or "ERROR:" in err), f"rc={rc} out={out.strip()[:80]!r} err={err.strip()[:140]!r}"
     if case_id == "GATE-05":
         rc, out, err = exec_sql(name, software, "SELECT LENGTH(REPEAT('a', 73400320));")
+        _assert_no_conn_error(case_id, rc, err)
         val = out.strip().splitlines()[-1] if out.strip() else ""
         return (rc != 0 or val != "73400320"), f"rc={rc} out={val!r} err={err.strip()[:120]!r}"
     if case_id == "GATE-06":
@@ -136,11 +166,13 @@ def check_fault(name: str, case_id: str, software: str) -> tuple[bool, str]:
     if case_id == "GATE-07":
         sql = "SELECT LENGTH(GROUP_CONCAT(s)) FROM (SELECT REPEAT('a',600) s UNION ALL SELECT REPEAT('b',600) UNION ALL SELECT REPEAT('c',600)) t;"
         rc, out, err = exec_sql(name, software, sql)
+        _assert_no_conn_error(case_id, rc, err)
         val = out.strip().splitlines()[-1] if out.strip() else ""
-        return (rc != 0 or val == "1024"), f"rc={rc} len={val!r}"
+        return (rc != 0 or val == "1024"), f"rc={rc} len={val!r} err={err.strip()[:120]!r}"
     if case_id == "GATE-08":
         sql = "CREATE DATABASE t_sp; CREATE PROCEDURE t_sp.rec(IN n INT) BEGIN IF n > 0 THEN CALL t_sp.rec(n-1); END IF; END; CALL t_sp.rec(3);"
         rc, out, err = exec_sql(name, software, sql)
+        _assert_no_conn_error(case_id, rc, err)
         return (rc != 0 or "1456" in err), f"rc={rc} err={err.strip()[:140]!r}"
     if case_id == "GATE-09":
         rc, out, err = exec_sql(name, software, "SELECT pg_sleep(2);", timeout=30)
@@ -197,7 +229,7 @@ def main() -> None:
                 if not ok_fix:
                     fix_err = True
                     resolved = False
-                    ev_fix = f"startup_error: {err_fix[-220:]}"
+                    ev_fix = f"startup_error: {err_fix[:600]}"
                 else:
                     fix_err = False
                     fault_with_fix, ev_fix = check_fault(c_fix, cid, sw)
