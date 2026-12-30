@@ -1,0 +1,431 @@
+[
+  {
+    "case_id": "GATE-01",
+    "software": "mysql",
+    "source_image": "mysql:5.7",
+    "target_image": "mysql:8.0",
+    "option": "max_allowed_packet",
+    "fix_value": "16777216",
+    "predicted_label_hypothesis": "REDUNDANT",
+    "ground_truth_label": "INEFFECTIVE",
+    "majority_reproduces_without_fix": true,
+    "majority_resolved_with_fix": false,
+    "majority_fix_errors_on_startup": false,
+    "trials": [
+      {
+        "trial": 1,
+        "reproduces_without_fix": false,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=0 out='6291456' err='mysql: [Warning] Using a password on the command line interface can be insecure.'",
+        "evidence_with_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\""
+      },
+      {
+        "trial": 2,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\"",
+        "evidence_with_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\""
+      },
+      {
+        "trial": 3,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\"",
+        "evidence_with_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\""
+      }
+    ]
+  },
+  {
+    "case_id": "GATE-02",
+    "software": "mysql",
+    "source_image": "mysql:5.7",
+    "target_image": "mysql:8.0",
+    "option": "character_set_server",
+    "fix_value": "utf8mb4",
+    "predicted_label_hypothesis": "REDUNDANT",
+    "ground_truth_label": "INEFFECTIVE",
+    "majority_reproduces_without_fix": true,
+    "majority_resolved_with_fix": false,
+    "majority_fix_errors_on_startup": false,
+    "trials": [
+      {
+        "trial": 1,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\"",
+        "evidence_with_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\""
+      },
+      {
+        "trial": 2,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\"",
+        "evidence_with_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\""
+      },
+      {
+        "trial": 3,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\"",
+        "evidence_with_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\""
+      }
+    ]
+  },
+  {
+    "case_id": "GATE-03",
+    "software": "mysql",
+    "source_image": "mysql:5.7",
+    "target_image": "mysql:8.0",
+    "option": "event_scheduler",
+    "fix_value": "ON",
+    "predicted_label_hypothesis": "REDUNDANT",
+    "ground_truth_label": "INEFFECTIVE",
+    "majority_reproduces_without_fix": true,
+    "majority_resolved_with_fix": false,
+    "majority_fix_errors_on_startup": false,
+    "trials": [
+      {
+        "trial": 1,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=1 count='0' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\"",
+        "evidence_with_fix": "rc=1 count='0' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\""
+      },
+      {
+        "trial": 2,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=1 count='0' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\"",
+        "evidence_with_fix": "rc=1 count='0' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\""
+      },
+      {
+        "trial": 3,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": true,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=1 count='0' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\"",
+        "evidence_with_fix": "rc=0 count='3' err='mysql: [Warning] Using a password on the command line interface can be insecure.'"
+      }
+    ]
+  },
+  {
+    "case_id": "GATE-04",
+    "software": "postgresql",
+    "source_image": "postgres:9.4",
+    "target_image": "postgres:14",
+    "option": "wal_level",
+    "fix_value": "hot_standby",
+    "predicted_label_hypothesis": "REDUNDANT",
+    "ground_truth_label": "REDUNDANT",
+    "majority_reproduces_without_fix": false,
+    "majority_resolved_with_fix": true,
+    "majority_fix_errors_on_startup": false,
+    "trials": [
+      {
+        "trial": 1,
+        "reproduces_without_fix": false,
+        "resolved_with_fix": true,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=0 out='(slot_g4,)' err=''",
+        "evidence_with_fix": "rc=0 out='(slot_g4,)' err=''"
+      },
+      {
+        "trial": 2,
+        "reproduces_without_fix": false,
+        "resolved_with_fix": true,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=0 out='(slot_g4,)' err=''",
+        "evidence_with_fix": "rc=0 out='(slot_g4,)' err=''"
+      },
+      {
+        "trial": 3,
+        "reproduces_without_fix": false,
+        "resolved_with_fix": true,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=0 out='(slot_g4,)' err=''",
+        "evidence_with_fix": "rc=0 out='(slot_g4,)' err=''"
+      }
+    ]
+  },
+  {
+    "case_id": "GATE-05",
+    "software": "mysql",
+    "source_image": "mysql:5.7",
+    "target_image": "mysql:8.0",
+    "option": "max_allowed_packet",
+    "fix_value": "134217728",
+    "predicted_label_hypothesis": "VALID",
+    "ground_truth_label": "INEFFECTIVE",
+    "majority_reproduces_without_fix": true,
+    "majority_resolved_with_fix": false,
+    "majority_fix_errors_on_startup": false,
+    "trials": [
+      {
+        "trial": 1,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\"",
+        "evidence_with_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\""
+      },
+      {
+        "trial": 2,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\"",
+        "evidence_with_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\""
+      },
+      {
+        "trial": 3,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\"",
+        "evidence_with_fix": "rc=1 out='' err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to lo\""
+      }
+    ]
+  },
+  {
+    "case_id": "GATE-06",
+    "software": "postgresql",
+    "source_image": "postgres:9.4",
+    "target_image": "postgres:14",
+    "option": "log_line_prefix",
+    "fix_value": "%m [%p] %u@%d ",
+    "predicted_label_hypothesis": "VALID",
+    "ground_truth_label": "VALID",
+    "majority_reproduces_without_fix": true,
+    "majority_resolved_with_fix": true,
+    "majority_fix_errors_on_startup": false,
+    "trials": [
+      {
+        "trial": 1,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": true,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "has_postgres@postgres=False",
+        "evidence_with_fix": "has_postgres@postgres=True"
+      },
+      {
+        "trial": 2,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": true,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "has_postgres@postgres=False",
+        "evidence_with_fix": "has_postgres@postgres=True"
+      },
+      {
+        "trial": 3,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": true,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "has_postgres@postgres=False",
+        "evidence_with_fix": "has_postgres@postgres=True"
+      }
+    ]
+  },
+  {
+    "case_id": "GATE-07",
+    "software": "mysql",
+    "source_image": "mysql:5.7",
+    "target_image": "mysql:8.0",
+    "option": "group_concat_max_len",
+    "fix_value": "8192",
+    "predicted_label_hypothesis": "VALID",
+    "ground_truth_label": "INEFFECTIVE",
+    "majority_reproduces_without_fix": true,
+    "majority_resolved_with_fix": false,
+    "majority_fix_errors_on_startup": false,
+    "trials": [
+      {
+        "trial": 1,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=1 len=''",
+        "evidence_with_fix": "rc=1 len=''"
+      },
+      {
+        "trial": 2,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=0 len='1024'",
+        "evidence_with_fix": "rc=1 len=''"
+      },
+      {
+        "trial": 3,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=1 len=''",
+        "evidence_with_fix": "rc=1 len=''"
+      }
+    ]
+  },
+  {
+    "case_id": "GATE-08",
+    "software": "mysql",
+    "source_image": "mysql:5.7",
+    "target_image": "mysql:8.0",
+    "option": "max_sp_recursion_depth",
+    "fix_value": "10",
+    "predicted_label_hypothesis": "VALID",
+    "ground_truth_label": "INEFFECTIVE",
+    "majority_reproduces_without_fix": true,
+    "majority_resolved_with_fix": false,
+    "majority_fix_errors_on_startup": false,
+    "trials": [
+      {
+        "trial": 1,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\"",
+        "evidence_with_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\""
+      },
+      {
+        "trial": 2,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\"",
+        "evidence_with_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\""
+      },
+      {
+        "trial": 3,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\"",
+        "evidence_with_fix": "rc=1 err=\"mysql: [Warning] Using a password on the command line interface can be insecure.\\nERROR 2002 (HY000): Can't connect to local MySQL server thr\""
+      }
+    ]
+  },
+  {
+    "case_id": "GATE-09",
+    "software": "postgresql",
+    "source_image": "postgres:14",
+    "target_image": "postgres:16",
+    "option": "statement_timeout",
+    "fix_value": "500ms",
+    "predicted_label_hypothesis": "VALID",
+    "ground_truth_label": "VALID",
+    "majority_reproduces_without_fix": true,
+    "majority_resolved_with_fix": true,
+    "majority_fix_errors_on_startup": false,
+    "trials": [
+      {
+        "trial": 1,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": true,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=0 timed_out=False err=''",
+        "evidence_with_fix": "rc=1 timed_out=True err='ERROR:  canceling statement due to statement timeout'"
+      },
+      {
+        "trial": 2,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": true,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=0 timed_out=False err=''",
+        "evidence_with_fix": "rc=1 timed_out=True err='ERROR:  canceling statement due to statement timeout'"
+      },
+      {
+        "trial": 3,
+        "reproduces_without_fix": true,
+        "resolved_with_fix": true,
+        "fix_errors_on_startup": false,
+        "evidence_without_fix": "rc=0 timed_out=False err=''",
+        "evidence_with_fix": "rc=1 timed_out=True err='ERROR:  canceling statement due to statement timeout'"
+      }
+    ]
+  },
+  {
+    "case_id": "GATE-10",
+    "software": "postgresql",
+    "source_image": "postgres:14",
+    "target_image": "postgres:16",
+    "option": "vacuum_defer_cleanup_age",
+    "fix_value": "100",
+    "predicted_label_hypothesis": "OBSOLETE_REJECTED",
+    "ground_truth_label": "OBSOLETE_REJECTED",
+    "majority_reproduces_without_fix": false,
+    "majority_resolved_with_fix": false,
+    "majority_fix_errors_on_startup": true,
+    "trials": [
+      {
+        "trial": 1,
+        "reproduces_without_fix": false,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": true,
+        "evidence_without_fix": "rc=0 out='1'",
+        "evidence_with_fix": "startup_error:  this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.\n2026-12-30 15:05:14.219 GMT [49] FATAL:  unrecognized configuration parameter \"vacuum_defer_cleanup_age\""
+      },
+      {
+        "trial": 2,
+        "reproduces_without_fix": false,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": true,
+        "evidence_without_fix": "rc=0 out='1'",
+        "evidence_with_fix": "startup_error:  this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.\n2026-12-30 15:05:17.819 GMT [49] FATAL:  unrecognized configuration parameter \"vacuum_defer_cleanup_age\""
+      },
+      {
+        "trial": 3,
+        "reproduces_without_fix": false,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": true,
+        "evidence_without_fix": "rc=0 out='1'",
+        "evidence_with_fix": "startup_error:  this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.\n2026-12-30 15:05:21.399 GMT [49] FATAL:  unrecognized configuration parameter \"vacuum_defer_cleanup_age\""
+      }
+    ]
+  },
+  {
+    "case_id": "GATE-11",
+    "software": "mysql",
+    "source_image": "mysql:8.0",
+    "target_image": "mysql:8.4",
+    "option": "default_authentication_plugin",
+    "fix_value": "mysql_native_password",
+    "predicted_label_hypothesis": "OBSOLETE_REJECTED",
+    "ground_truth_label": "OBSOLETE_REJECTED",
+    "majority_reproduces_without_fix": false,
+    "majority_resolved_with_fix": false,
+    "majority_fix_errors_on_startup": true,
+    "trials": [
+      {
+        "trial": 1,
+        "reproduces_without_fix": false,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": true,
+        "evidence_without_fix": "rc=0 out='1'",
+        "evidence_with_fix": "startup_error: le. You can remove all files that the server added to it.\n2026-12-30T15:05:30.960419Z 0 [ERROR] [MY-010119] [Server] Aborting\n2026-12-30T15:05:32.388725Z 0 [System] [MY-015018] [Server] MySQL Server Initialization - end."
+      },
+      {
+        "trial": 2,
+        "reproduces_without_fix": false,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": true,
+        "evidence_without_fix": "rc=0 out='1'",
+        "evidence_with_fix": "startup_error: le. You can remove all files that the server added to it.\n2026-12-30T15:05:41.994790Z 0 [ERROR] [MY-010119] [Server] Aborting\n2026-12-30T15:05:43.384408Z 0 [System] [MY-015018] [Server] MySQL Server Initialization - end."
+      },
+      {
+        "trial": 3,
+        "reproduces_without_fix": false,
+        "resolved_with_fix": false,
+        "fix_errors_on_startup": true,
+        "evidence_without_fix": "rc=0 out='1'",
+        "evidence_with_fix": "startup_error: le. You can remove all files that the server added to it.\n2026-12-30T15:05:53.977771Z 0 [ERROR] [MY-010119] [Server] Aborting\n2026-12-30T15:05:55.469747Z 0 [System] [MY-015018] [Server] MySQL Server Initialization - end."
+      }
+    ]
+  }
+]
