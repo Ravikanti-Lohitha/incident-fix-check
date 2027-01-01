@@ -1,0 +1,12 @@
+case_id,software,source_image,target_image,option,fix_value,reproduces_without_fix_yes,resolved_with_fix_yes,fix_errors_on_startup_yes,ground_truth_label,predicted_label_hypothesis
+GATE-01,mysql,mysql:5.7,mysql:8.0,max_allowed_packet,16777216,0,3,0,REDUNDANT,REDUNDANT
+GATE-02,mysql,mysql:5.7,mysql:8.0,character_set_server,utf8mb4,0,3,0,REDUNDANT,REDUNDANT
+GATE-03,mysql,mysql:5.7,mysql:8.0,event_scheduler,ON,0,3,0,REDUNDANT,REDUNDANT
+GATE-04,postgresql,postgres:9.4,postgres:14,wal_level,hot_standby,0,3,0,REDUNDANT,REDUNDANT
+GATE-05,mysql,mysql:5.7,mysql:8.0,max_allowed_packet,134217728,3,3,0,VALID,VALID
+GATE-06,postgresql,postgres:9.4,postgres:14,log_line_prefix,%m [%p] %u@%d ,3,3,0,VALID,VALID
+GATE-07,mysql,mysql:5.7,mysql:8.0,group_concat_max_len,8192,3,3,0,VALID,VALID
+GATE-08,mysql,mysql:5.7,mysql:8.0,max_sp_recursion_depth,10,3,3,0,VALID,VALID
+GATE-09,postgresql,postgres:14,postgres:16,statement_timeout,500ms,3,3,0,VALID,VALID
+GATE-10,postgresql,postgres:14,postgres:16,vacuum_defer_cleanup_age,100,0,0,3,OBSOLETE_REJECTED,OBSOLETE_REJECTED
+GATE-11,mysql,mysql:8.0,mysql:8.4,default_authentication_plugin,mysql_native_password,0,0,3,OBSOLETE_REJECTED,OBSOLETE_REJECTED

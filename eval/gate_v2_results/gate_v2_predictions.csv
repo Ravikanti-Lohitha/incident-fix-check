@@ -1,0 +1,12 @@
+case_id,software,source_image,target_image,option,fix_value,default_status,trial_counts_repro_res_err,ground_truth_label,predicted_label_hypothesis,gate_v2,gate_v2_evidence,B0_always_valid,B1_version_diff,B2_option_exists
+GATE-01,mysql,mysql:5.7,mysql:8.0,max_allowed_packet,16777216,changed,0/3/0,REDUNDANT,REDUNDANT,NEEDS_REVIEW,default 4194304 -> 67108864,VALID,OBSOLETE,VALID
+GATE-02,mysql,mysql:5.7,mysql:8.0,character_set_server,utf8mb4,changed,0/3/0,REDUNDANT,REDUNDANT,NEEDS_REVIEW,default latin1 -> utf8mb4,VALID,OBSOLETE,VALID
+GATE-03,mysql,mysql:5.7,mysql:8.0,event_scheduler,ON,changed,0/3/0,REDUNDANT,REDUNDANT,NEEDS_REVIEW,default OFF -> ON,VALID,OBSOLETE,VALID
+GATE-04,postgresql,postgres:9.4,postgres:14,wal_level,hot_standby,changed,0/3/0,REDUNDANT,REDUNDANT,NEEDS_REVIEW,default minimal -> replica,VALID,OBSOLETE,VALID
+GATE-05,mysql,mysql:5.7,mysql:8.0,max_allowed_packet,134217728,changed,3/3/0,VALID,VALID,NEEDS_REVIEW,default 4194304 -> 67108864,VALID,OBSOLETE,VALID
+GATE-06,postgresql,postgres:9.4,postgres:14,log_line_prefix,%m [%p] %u@%d ,changed,3/3/0,VALID,VALID,NEEDS_REVIEW,default '' -> %m [%p],VALID,OBSOLETE,VALID
+GATE-07,mysql,mysql:5.7,mysql:8.0,group_concat_max_len,8192,unchanged,3/3/0,VALID,VALID,VALID,unchanged,VALID,OBSOLETE,VALID
+GATE-08,mysql,mysql:5.7,mysql:8.0,max_sp_recursion_depth,10,unchanged,3/3/0,VALID,VALID,VALID,unchanged,VALID,OBSOLETE,VALID
+GATE-09,postgresql,postgres:14,postgres:16,statement_timeout,500ms,unchanged,3/3/0,VALID,VALID,VALID,unchanged,VALID,OBSOLETE,VALID
+GATE-10,postgresql,postgres:14,postgres:16,vacuum_defer_cleanup_age,100,removed,0/0/3,OBSOLETE_REJECTED,OBSOLETE_REJECTED,OBSOLETE,removed,VALID,OBSOLETE,OBSOLETE
+GATE-11,mysql,mysql:8.0,mysql:8.4,default_authentication_plugin,mysql_native_password,removed,0/0/3,OBSOLETE_REJECTED,OBSOLETE_REJECTED,OBSOLETE,removed,VALID,OBSOLETE,OBSOLETE

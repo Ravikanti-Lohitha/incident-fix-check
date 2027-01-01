@@ -1,0 +1,41 @@
+name: Capture Gate v2 3-Trial Ground Truth
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  capture-gate-v2:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Pre-pull target Docker images
+        run: |
+          docker pull mysql:8.0
+          docker pull mysql:8.4
+          docker pull postgres:14
+          docker pull postgres:16
+
+      - name: Run 3-trial live Docker ground-truth capture
+        run: python eval/capture_gate_v2_trials.py
+
+      - name: Commit and push ground-truth artifacts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add eval/gate_v2_trials/gate_v2_trials.json eval/gate_v2_trials/gate_v2_ground_truth.csv
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Capture: 3-trial live Docker ground truth for GATE-01..GATE-11"
+            git push
+          fi

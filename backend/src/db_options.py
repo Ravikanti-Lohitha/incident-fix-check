@@ -23,6 +23,7 @@ class DbOptionGateResult:
     evidence: list[dict[str, Any]] = field(default_factory=list)
     removed_dependencies: list[str] = field(default_factory=list)
     preserved_dependencies: list[str] = field(default_factory=list)
+    changed_default_dependencies: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -176,12 +177,27 @@ def parse_db_option_dependency(dep: str) -> tuple[str, str | None] | None:
     return normalize_option_name(body), None
 
 
+def extract_option_default(software: str, raw_entry: str | None) -> str | None:
+    """Extract the default value string from a parsed catalog entry, or None if unavailable."""
+    if not raw_entry:
+        return None
+    sw = normalize_db_software(software)
+    if sw == "postgresql":
+        cols = raw_entry.split("\t")
+        return cols[4].strip() if len(cols) >= 5 else None
+    if sw == "mysql":
+        m = _MYSQL_VAR_RE.match(raw_entry.strip())
+        return m.group(2).strip() if m else None
+    return None
+
+
 def gate_db_option_fix(
     software: str,
     from_version: str,
     to_version: str,
     dependencies: list[str],
     options_dir: Path | None = None,
+    check_default_change: bool = True,
 ) -> DbOptionGateResult:
     """Verify whether a historical DB fix's `db_option` dependencies still exist in the target release."""
     sw = normalize_db_software(software)
@@ -229,6 +245,8 @@ def gate_db_option_fix(
     evidence: list[dict[str, Any]] = []
     removed: list[str] = []
     preserved: list[str] = []
+    changed_defaults: list[str] = []
+    change_notes: list[str] = []
 
     for opt in db_deps:
         in_src = opt in src_opts
@@ -243,11 +261,40 @@ def gate_db_option_fix(
                 "from_entry": src_opts.get(opt, "not listed"),
                 "to_entry": None,
             })
+            continue
+
+        src_def = extract_option_default(sw, src_opts.get(opt)) if in_src else None
+        tgt_def = extract_option_default(sw, tgt_opts.get(opt))
+        if (
+            check_default_change
+            and in_src
+            and src_def is not None
+            and tgt_def is not None
+            and src_def != tgt_def
+        ):
+            old_disp = src_def if src_def != "" else "''"
+            new_disp = tgt_def if tgt_def != "" else "''"
+            detail = f"default {old_disp} -> {new_disp}"
+            changed_defaults.append(opt)
+            change_notes.append(f"{opt} ({detail})")
+            evidence.append({
+                "option": opt,
+                "status": "DEFAULT_CHANGED",
+                "default_change": detail,
+                "from_default": src_def,
+                "to_default": tgt_def,
+                "from_catalog": src_file,
+                "to_catalog": tgt_file,
+                "from_entry": src_opts.get(opt, "not listed"),
+                "to_entry": tgt_opts[opt],
+            })
         else:
             preserved.append(opt)
             evidence.append({
                 "option": opt,
                 "status": "PRESENT",
+                "from_default": src_def,
+                "to_default": tgt_def,
                 "from_catalog": src_file,
                 "to_catalog": tgt_file,
                 "from_entry": src_opts.get(opt, "not listed"),
@@ -264,6 +311,20 @@ def gate_db_option_fix(
             evidence=evidence,
             removed_dependencies=removed,
             preserved_dependencies=preserved,
+            changed_default_dependencies=changed_defaults,
+        )
+
+    if changed_defaults:
+        return DbOptionGateResult(
+            verdict="NEEDS_REVIEW",
+            software=sw,
+            from_version=norm_from,
+            to_version=norm_to,
+            summary=f"Fix NEEDS_REVIEW on {sw} {norm_to}: default changed for {', '.join(change_notes)} (checked {src_file} vs {tgt_file}).",
+            evidence=evidence,
+            removed_dependencies=[],
+            preserved_dependencies=preserved,
+            changed_default_dependencies=changed_defaults,
         )
 
     return DbOptionGateResult(
@@ -271,8 +332,9 @@ def gate_db_option_fix(
         software=sw,
         from_version=norm_from,
         to_version=norm_to,
-        summary=f"Fix is VALID on {sw} {norm_to}: all {len(preserved)} db_option dependency(ies) accepted in {tgt_file}.",
+        summary=f"Fix is VALID on {sw} {norm_to}: all {len(preserved)} db_option dependency(ies) accepted with unchanged defaults in {tgt_file}.",
         evidence=evidence,
         removed_dependencies=[],
         preserved_dependencies=preserved,
+        changed_default_dependencies=[],
     )

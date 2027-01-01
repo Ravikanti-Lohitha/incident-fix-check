@@ -1,0 +1,306 @@
+{
+  "protocol": "eval/GATE_V2_PROTOCOL.md",
+  "pre_registration_commit": "539d37f",
+  "gate_implementation_commit": "f6738a0",
+  "final_capture_commit": "b1b6cef",
+  "ground_truth_distribution": {
+    "REDUNDANT": 4,
+    "VALID": 5,
+    "OBSOLETE_REJECTED": 2
+  },
+  "hypothesis_agreement": {
+    "k": 11,
+    "n": 11
+  },
+  "trial_disagreements": [],
+  "metrics": {
+    "gate_v2": {
+      "n_total": 11,
+      "exact_match": {
+        "k": 5,
+        "n": 11,
+        "rate": 0.45454545454545453
+      },
+      "unsafe_valid": {
+        "k": 0,
+        "n": 2,
+        "rate": 0.0
+      },
+      "false_block": {
+        "k": 2,
+        "n": 5,
+        "rate": 0.4
+      },
+      "needs_review": {
+        "k": 6,
+        "n": 11,
+        "rate": 0.5454545454545454,
+        "by_ground_truth": {
+          "VALID": {
+            "needs_review": 2,
+            "total": 5
+          },
+          "OBSOLETE_REJECTED": {
+            "needs_review": 0,
+            "total": 2
+          },
+          "REDUNDANT": {
+            "needs_review": 4,
+            "total": 4
+          },
+          "INEFFECTIVE": {
+            "needs_review": 0,
+            "total": 0
+          }
+        }
+      },
+      "supplementary_valid_on_redundant": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0
+      },
+      "confusion_matrix": {
+        "VALID": {
+          "VALID": 3,
+          "OBSOLETE": 0,
+          "NEEDS_REVIEW": 2,
+          "CANNOT_COMPARE": 0
+        },
+        "OBSOLETE_REJECTED": {
+          "VALID": 0,
+          "OBSOLETE": 2,
+          "NEEDS_REVIEW": 0,
+          "CANNOT_COMPARE": 0
+        },
+        "REDUNDANT": {
+          "VALID": 0,
+          "OBSOLETE": 0,
+          "NEEDS_REVIEW": 4,
+          "CANNOT_COMPARE": 0
+        },
+        "INEFFECTIVE": {
+          "VALID": 0,
+          "OBSOLETE": 0,
+          "NEEDS_REVIEW": 0,
+          "CANNOT_COMPARE": 0
+        }
+      }
+    },
+    "B0_always_valid": {
+      "n_total": 11,
+      "exact_match": {
+        "k": 5,
+        "n": 11,
+        "rate": 0.45454545454545453
+      },
+      "unsafe_valid": {
+        "k": 2,
+        "n": 2,
+        "rate": 1.0
+      },
+      "false_block": {
+        "k": 0,
+        "n": 5,
+        "rate": 0.0
+      },
+      "needs_review": {
+        "k": 0,
+        "n": 11,
+        "rate": 0.0,
+        "by_ground_truth": {
+          "VALID": {
+            "needs_review": 0,
+            "total": 5
+          },
+          "OBSOLETE_REJECTED": {
+            "needs_review": 0,
+            "total": 2
+          },
+          "REDUNDANT": {
+            "needs_review": 0,
+            "total": 4
+          },
+          "INEFFECTIVE": {
+            "needs_review": 0,
+            "total": 0
+          }
+        }
+      },
+      "supplementary_valid_on_redundant": {
+        "k": 4,
+        "n": 4,
+        "rate": 1.0
+      },
+      "confusion_matrix": {
+        "VALID": {
+          "VALID": 5,
+          "OBSOLETE": 0,
+          "NEEDS_REVIEW": 0,
+          "CANNOT_COMPARE": 0
+        },
+        "OBSOLETE_REJECTED": {
+          "VALID": 2,
+          "OBSOLETE": 0,
+          "NEEDS_REVIEW": 0,
+          "CANNOT_COMPARE": 0
+        },
+        "REDUNDANT": {
+          "VALID": 4,
+          "OBSOLETE": 0,
+          "NEEDS_REVIEW": 0,
+          "CANNOT_COMPARE": 0
+        },
+        "INEFFECTIVE": {
+          "VALID": 0,
+          "OBSOLETE": 0,
+          "NEEDS_REVIEW": 0,
+          "CANNOT_COMPARE": 0
+        }
+      }
+    },
+    "B1_version_diff": {
+      "n_total": 11,
+      "exact_match": {
+        "k": 2,
+        "n": 11,
+        "rate": 0.18181818181818182
+      },
+      "unsafe_valid": {
+        "k": 0,
+        "n": 2,
+        "rate": 0.0
+      },
+      "false_block": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0
+      },
+      "needs_review": {
+        "k": 0,
+        "n": 11,
+        "rate": 0.0,
+        "by_ground_truth": {
+          "VALID": {
+            "needs_review": 0,
+            "total": 5
+          },
+          "OBSOLETE_REJECTED": {
+            "needs_review": 0,
+            "total": 2
+          },
+          "REDUNDANT": {
+            "needs_review": 0,
+            "total": 4
+          },
+          "INEFFECTIVE": {
+            "needs_review": 0,
+            "total": 0
+          }
+        }
+      },
+      "supplementary_valid_on_redundant": {
+        "k": 0,
+        "n": 4,
+        "rate": 0.0
+      },
+      "confusion_matrix": {
+        "VALID": {
+          "VALID": 0,
+          "OBSOLETE": 5,
+          "NEEDS_REVIEW": 0,
+          "CANNOT_COMPARE": 0
+        },
+        "OBSOLETE_REJECTED": {
+          "VALID": 0,
+          "OBSOLETE": 2,
+          "NEEDS_REVIEW": 0,
+          "CANNOT_COMPARE": 0
+        },
+        "REDUNDANT": {
+          "VALID": 0,
+          "OBSOLETE": 4,
+          "NEEDS_REVIEW": 0,
+          "CANNOT_COMPARE": 0
+        },
+        "INEFFECTIVE": {
+          "VALID": 0,
+          "OBSOLETE": 0,
+          "NEEDS_REVIEW": 0,
+          "CANNOT_COMPARE": 0
+        }
+      }
+    },
+    "B2_option_exists": {
+      "n_total": 11,
+      "exact_match": {
+        "k": 7,
+        "n": 11,
+        "rate": 0.6363636363636364
+      },
+      "unsafe_valid": {
+        "k": 0,
+        "n": 2,
+        "rate": 0.0
+      },
+      "false_block": {
+        "k": 0,
+        "n": 5,
+        "rate": 0.0
+      },
+      "needs_review": {
+        "k": 0,
+        "n": 11,
+        "rate": 0.0,
+        "by_ground_truth": {
+          "VALID": {
+            "needs_review": 0,
+            "total": 5
+          },
+          "OBSOLETE_REJECTED": {
+            "needs_review": 0,
+            "total": 2
+          },
+          "REDUNDANT": {
+            "needs_review": 0,
+            "total": 4
+          },
+          "INEFFECTIVE": {
+            "needs_review": 0,
+            "total": 0
+          }
+        }
+      },
+      "supplementary_valid_on_redundant": {
+        "k": 4,
+        "n": 4,
+        "rate": 1.0
+      },
+      "confusion_matrix": {
+        "VALID": {
+          "VALID": 5,
+          "OBSOLETE": 0,
+          "NEEDS_REVIEW": 0,
+          "CANNOT_COMPARE": 0
+        },
+        "OBSOLETE_REJECTED": {
+          "VALID": 0,
+          "OBSOLETE": 2,
+          "NEEDS_REVIEW": 0,
+          "CANNOT_COMPARE": 0
+        },
+        "REDUNDANT": {
+          "VALID": 4,
+          "OBSOLETE": 0,
+          "NEEDS_REVIEW": 0,
+          "CANNOT_COMPARE": 0
+        },
+        "INEFFECTIVE": {
+          "VALID": 0,
+          "OBSOLETE": 0,
+          "NEEDS_REVIEW": 0,
+          "CANNOT_COMPARE": 0
+        }
+      }
+    }
+  }
+}
