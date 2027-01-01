@@ -25,3 +25,14 @@
 ## 5. Data Split Integrity Policy
 - **Sealed `test` (`RC-13`..`RC-30`):** Has already been seen once and was **not** re-evaluated during `rc-v3` development.
 - **`FRESH-01`..`FRESH-16`:** Used to identify phrasing gaps and tune `_FRESH_DEV_PHRASING_PATTERNS` (`9cce4dc`). Consequently, **`FRESH-01`..`FRESH-16` are now DEV data**, not held-out evaluation data.
+
+## Gate v2
+
+- **Benchmark size and selection (`N=11`, tag `gate-v2-evaluated` -> `843aeee`):** Evaluation covered 11 pre-registered PostgreSQL/MySQL cases (`GATE-01`?`GATE-11`, `eval/gate_v2_cases.csv`) with 3/3 unanimous live Docker trials per case (`5 VALID`, `4 REDUNDANT`, `2 OBSOLETE_REJECTED`, `0 INEFFECTIVE`). Cases were deliberately selected to include default-value changes (`6` changed, `3` unchanged controls, `2` removed options), so reported rates describe this targeted benchmark rather than an unbiased population distribution.
+- **Strict scoring rule (`eval/GATE_V2_PROTOCOL.md`, locked at `539d37f`):** `NEEDS_REVIEW` is **not** counted as correct for any ground-truth label.
+- **Observed trade-off & 40% false-block rate:** Escalating every changed default yielded Exact Match `5/11 (45.5%)` (below `B2`'s `7/11`, `63.6%`), Unsafe-VALID `0/2 (0.0%)`, **False-Block Rate `2/5 (40.0%)`** (`GATE-05` 70 MB > 64 MB new default and `GATE-06` `%m [%p]` still lacking `%u@%d`), and `NEEDS_REVIEW` Escalation Share `6/11 (54.5%)` (`4/4` `REDUNDANT`, `2/5` `VALID`, `0/2` `OBSOLETE_REJECTED`). Supplementary `VALID` on `REDUNDANT` was `0/4 (0.0%)` vs. `4/4 (100.0%)` for `B0` and `B2`.
+- **Capture harness & workflow fixes (3 tooling errors, listed by commit):**
+  1. `66086a0` ? Added a scoped `push` trigger to `.github/workflows/capture-gate-v2-trials.yml` so GitHub Actions would run the branch-only workflow on `gate-v2` (subsequently removed to restore `workflow_dispatch`-only).
+  2. `86e9add` ? Fixed MySQL readiness after Run #1 (`6d26abd`) matched the official image's temporary `--skip-networking` initialization server via `mysqladmin ping`, causing `ERROR 2002 (HY000)` across all 6 MySQL runtime cases; updated to require `SELECT 1;` on both TCP `127.0.0.1:3306` and the Unix socket and added a connection-error guard.
+  3. `fe01433` ? Fixed `GATE-08` after Run #2 (`c0a2275`) split `;` inside `BEGIN ... END;` under `mysql -e`, producing `ERROR 1064`; updated to pipe a multi-line `DELIMITER //` script over `docker exec -i` stdin and guard against `ERROR 1064`.
+- **Code integrity after capture:** No edits were made to gate code (`backend/src/db_options.py`, committed at `f6738a0`) or pre-registration files (`eval/gate_v2_cases.csv`, `eval/GATE_V2_PROTOCOL.md`, committed at `539d37f`) during or after live Docker capture.
